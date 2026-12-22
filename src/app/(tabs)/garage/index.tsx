@@ -89,8 +89,13 @@ function GarageList() {
             <ListGroup>
               <ListRow title="Wishlist" detail="Parts you want next" onPress={() => router.push("/garage/wishlist")} />
               <ListRow
+                title="VIN lookup"
+                detail="Factory specs and recalls for any car or motorcycle"
+                onPress={() => router.push("/tools?tool=vin")}
+              />
+              <ListRow
                 title="Tools"
-                detail="Tire size, wheel offset, gearing and more"
+                detail="Tire size, gearing, used e-moto check and more"
                 onPress={() => router.push("/tools")}
               />
               <ListRow

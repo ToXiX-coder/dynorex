@@ -9,6 +9,7 @@ import { Text } from "@/components/Text";
 import { dayText } from "@/domain/when";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { SignInPrompt } from "@/features/auth/SignInPrompt";
+import { HideCostsRow } from "@/features/garage/HideCostsRow";
 import { profileService } from "@/features/profiles/profileService";
 import { useAction } from "@/hooks/useAction";
 import { border, color, radius, space, touch } from "@/theme/tokens";
@@ -110,6 +111,9 @@ export default function PrivacySettings() {
       </View>
       {save.error ? <InlineError kind={save.error.key} /> : null}
       {saved ? <InlineNotice title="Saved" /> : null}
+
+      <SectionHeader>Costs</SectionHeader>
+      <HideCostsRow />
 
       <SectionHeader>Blocked people</SectionHeader>
       <Text variant="caption" muted>

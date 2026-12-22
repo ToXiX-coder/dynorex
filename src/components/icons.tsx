@@ -140,7 +140,12 @@ export const ClockIcon = ({ color, size = iconSize.md }: P) => (
 export const TimerIcon = ({ color, size = iconSize.md }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" {...a11yHidden}>
     <Circle cx={12} cy={13.5} r={7.5} fill="none" stroke={color} strokeWidth={2} />
-    <Path d="M10 2.5h4M12 6v-3.5M12 13.5 15 10.5M18.5 6.5l1.5-1.5" stroke={color} strokeWidth={2} strokeLinecap="round" />
+    <Path
+      d="M10 2.5h4M12 6v-3.5M12 13.5 15 10.5M18.5 6.5l1.5-1.5"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+    />
   </Svg>
 );
 
@@ -167,7 +172,14 @@ export const RadioIcon = ({ color, size = iconSize.sm, on }: P & { on: boolean }
 
 export const CheckIcon = ({ color, size = iconSize.sm }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" {...a11yHidden}>
-    <Path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke={color} strokeWidth={2.75} strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="m5 12.5 4.5 4.5L19 7.5"
+      fill="none"
+      stroke={color}
+      strokeWidth={2.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
   </Svg>
 );
 
@@ -206,5 +218,12 @@ export const ChatIcon = ({ color, size = iconSize.md }: P) => (
 export const BackIcon = ({ color, size = iconSize.md }: P) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" {...a11yHidden}>
     <Path d="M15 4 7 12l8 8" fill="none" stroke={color} strokeWidth={2.5} strokeLinejoin="miter" />
+  </Svg>
+);
+
+export const CameraIcon = ({ color, size = iconSize.md }: P) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" {...a11yHidden}>
+    <Path d="M3 8h4l2-3h6l2 3h4v11H3z" fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+    <Circle cx={12} cy={13} r={3.5} fill="none" stroke={color} strokeWidth={2} />
   </Svg>
 );

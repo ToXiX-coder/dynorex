@@ -29,6 +29,7 @@ import {
   type ModStatusId,
 } from "@/domain/validation/build";
 import { pickPhoto, type PreparedPhoto } from "@/services/media/photos";
+import { pickReceipt } from "@/features/receipts/coverStore";
 import { COMPLIANCE_LABELS, complianceChoices } from "@/domain/record";
 import type { Compliance, ModRow } from "@/services/supabase/database.types";
 import { color, layout, radius, space } from "@/theme/tokens";
@@ -185,7 +186,7 @@ export function ModFormView({
 
   const addPhoto = async (role: PendingPhoto["role"], source: "camera" | "library") => {
     setPhotoError(null);
-    const r = await pickPhoto(source);
+    const r = await (role === "receipt" ? pickReceipt(source) : pickPhoto(source));
     if (!r.ok) return setPhotoError(r.error.key);
     if (r.data && onPhotosChange) onPhotosChange([...(photos ?? []), { photo: r.data, role }]);
   };

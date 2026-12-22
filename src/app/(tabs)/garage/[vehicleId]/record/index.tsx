@@ -34,7 +34,7 @@ import { UploadList } from "@/components/build/UploadList";
 import { usePhotoUploads } from "@/features/garage/usePhotoUploads";
 import { useCountUp } from "@/hooks/useCountUp";
 import { analytics } from "@/services/analytics";
-import { pickPhoto } from "@/services/media/photos";
+import { pickReceipt } from "@/features/receipts/coverStore";
 import { haptic } from "@/services/haptics";
 import type { BuildRecord, MyConfirmRequest, RecordEntry } from "@/services/supabase/database.types";
 import { themed } from "@/theme/themed";
@@ -241,7 +241,7 @@ function NextUp({ vehicleId, e, onAdded }: { vehicleId: string; e: RecordEntry; 
     : `the receipt for ${[e.brand, e.title].filter(Boolean).join(" ")}`;
   const add = async (src: "camera" | "library") => {
     setError(null);
-    const r = await pickPhoto(src);
+    const r = await pickReceipt(src);
     if (!r.ok) return setError(r.error);
     if (r.data) void uploads.add(r.data, { kind: "receipt", vehicleId, modId: e.id });
   };

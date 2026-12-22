@@ -11,7 +11,9 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/feedback/Stat
 import { TextField } from "@/components/forms/TextField";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
-import { budgetStatus, CURRENCIES, formatMoney, minorDigits, parseMoney, summariseCosts, type Currency } from "@/domain/money";
+import { budgetStatus, CURRENCIES, minorDigits, parseMoney, summariseCosts, type Currency } from "@/domain/money";
+import { HideCostsRow } from "@/features/garage/HideCostsRow";
+import { useMoney } from "@/features/garage/moneyPrivacy";
 import { buildService } from "@/features/garage/buildService";
 import { useAction } from "@/hooks/useAction";
 import { useCachedLoad } from "@/hooks/useCachedLoad";
@@ -23,6 +25,7 @@ import { color, radius, space } from "@/theme/tokens";
 export default function Costs() {
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
   const id = String(vehicleId);
+  const { money, spoken } = useMoney();
   const { data, loading, error, refresh, staleLabel } = useCachedLoad(`costs:${id}`, () =>
     buildService.costSummary(id),
   );
@@ -55,6 +58,7 @@ export default function Costs() {
         Spent counts mods that are Complete or In Progress. Planned counts mods still Planned. Mods without a cost
         aren&apos;t included. Different currencies are shown separately.
       </Text>
+      <HideCostsRow />
       {vehicle && !vehicle.sold_at ? (
         <BudgetCard vehicle={vehicle} groups={groups} onSaved={() => setReload((n) => n + 1)} />
       ) : null}
@@ -67,17 +71,17 @@ export default function Costs() {
               {g.currency}
             </Text>
             <View style={{ flexDirection: "row", gap: space.xl }}>
-              <View accessible accessibilityLabel={`Spent ${formatMoney(g.spent, g.currency)}`}>
+              <View accessible accessibilityLabel={`Spent ${spoken(g.spent, g.currency)}`}>
                 <Text variant="caption" muted>
                   Spent
                 </Text>
-                <Text variant="heading">{formatMoney(g.spent, g.currency)}</Text>
+                <Text variant="heading">{money(g.spent, g.currency)}</Text>
               </View>
-              <View accessible accessibilityLabel={`Planned ${formatMoney(g.planned, g.currency)}`}>
+              <View accessible accessibilityLabel={`Planned ${spoken(g.planned, g.currency)}`}>
                 <Text variant="caption" muted>
                   Planned
                 </Text>
-                <Text variant="heading">{formatMoney(g.planned, g.currency)}</Text>
+                <Text variant="heading">{money(g.planned, g.currency)}</Text>
               </View>
             </View>
             {g.categories.length ? <CostChart currency={g.currency} categories={g.categories} /> : null}
@@ -101,6 +105,7 @@ function BudgetCard({
   groups: ReturnType<typeof summariseCosts>;
   onSaved: () => void;
 }) {
+  const { money, spoken } = useMoney();
   const budget = vehicle.budget_minor != null && vehicle.budget_currency ? Number(vehicle.budget_minor) : null;
   const cur = (vehicle.budget_currency ?? groups[0]?.currency ?? "USD") as Currency;
   const [editing, setEditing] = useState(false);
@@ -178,20 +183,30 @@ function BudgetCard({
   return (
     <Card style={{ gap: space.sm }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Text variant="title">{`Budget ${formatMoney(budget, cur)}`}</Text>
+        <Text
+          variant="title"
+          accessibilityLabel={`Budget ${spoken(budget, cur)}`}
+        >{`Budget ${money(budget, cur)}`}</Text>
         <Button title="Change" variant="secondary" onPress={open} />
       </View>
       {/* spent, then planned, then what's left: the words below carry the same numbers */}
-      <View {...a11yHidden} style={{ flexDirection: "row", height: 10, borderRadius: radius.pill, overflow: "hidden", backgroundColor: color.border }}>
+      <View
+        {...a11yHidden}
+        style={{
+          flexDirection: "row",
+          height: 10,
+          borderRadius: radius.pill,
+          overflow: "hidden",
+          backgroundColor: color.border,
+        }}
+      >
         <View style={{ flex: s.spentShare, backgroundColor: s.over ? color.danger : color.accent }} />
         <View style={{ flex: s.plannedShare, backgroundColor: color.accent, opacity: 0.45 }} />
         <View style={{ flex: Math.max(0, 1 - s.spentShare - s.plannedShare) }} />
       </View>
-      <Text>
-        {`${formatMoney(g?.spent ?? 0, cur)} spent · ${formatMoney(g?.planned ?? 0, cur)} planned`}
-      </Text>
+      <Text>{`${money(g?.spent ?? 0, cur)} spent · ${money(g?.planned ?? 0, cur)} planned`}</Text>
       <Text variant="bodyStrong" style={s.over ? undefined : { color: color.accent }}>
-        {s.over ? `Over by ${formatMoney(-s.left, cur)} counting planned mods` : `${formatMoney(s.left, cur)} left`}
+        {s.over ? `Over by ${money(-s.left, cur)} counting planned mods` : `${money(s.left, cur)} left`}
       </Text>
       {others.length ? (
         <Text variant="caption" muted>

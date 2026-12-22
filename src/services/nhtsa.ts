@@ -1,9 +1,14 @@
 /**
  * NHTSA vPIC lookup (https://vpic.nhtsa.dot.gov/api/), the only vehicle-data provider used.
  * Suggestions only: people can always type any make/model by hand, and nothing waits on NHTSA.
- * The make and model lists send only year and make. The VIN goes to NHTSA only when the owner taps "Fill in from
- * VIN" (D-68), straight from the phone to NHTSA's public decoder; Dynorex's servers never send it anywhere.
+ * The make and model lists send only year and make. The VIN goes to NHTSA only when someone taps "Fill in from
+ * VIN" (D-68) or "Look up" (D-85), straight from the phone to NHTSA's public decoder; Dynorex's servers never send it anywhere.
  */
+import { makeCase, readVinReport, type VinReport } from "@/domain/vinReport";
+import { recallsUrl, toRecallItems, type RecallItem } from "../../supabase/functions/_shared/recalls";
+
+export type { RecallItem };
+
 const BASE = "https://vpic.nhtsa.dot.gov/api/vehicles";
 const TIMEOUT_MS = 8000;
 
@@ -45,11 +50,7 @@ async function cached<T>(key: string, load: () => Promise<T[]>): Promise<Lookup<
   }
 }
 
-const title = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/\b[a-z]/g, (c) => c.toUpperCase())
-    .replace(/\bBmw\b/, "BMW");
+const title = makeCase;
 
 export const nhtsa = {
   /** Car and truck makes (passenger vehicles), alphabetical. */
@@ -128,6 +129,37 @@ export async function decodeVin(vin: string): Promise<{ ok: true; car: DecodedVi
     return { ok: true, car: readDecodedVin(r.Results?.[0]) };
   } catch {
     return { ok: false };
+  }
+}
+
+/** D-85: everything the lookup screen shows for a VIN. Not cached, like decodeVin. */
+export async function lookupVin(vin: string): Promise<{ ok: true; report: VinReport | null } | { ok: false }> {
+  try {
+    const r = await getJson(`${BASE}/DecodeVinValues/${encodeURIComponent(vin)}?format=json`);
+    return { ok: true, report: readVinReport(r.Results?.[0]) };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** Recalls for a make, model and year (never a VIN), newest first. NHTSA answers 400 when it lists none. */
+export async function recallsFor(
+  make: string,
+  model: string,
+  year: number,
+): Promise<{ ok: true; items: RecallItem[] } | { ok: false }> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(recallsUrl(make, model, year), { signal: ctrl.signal });
+    const body = (await res.json()) as { results?: unknown };
+    if (!Array.isArray(body?.results) || (!res.ok && res.status !== 400)) return { ok: false };
+    const items = toRecallItems(body);
+    return { ok: true, items: items.sort((a, b) => (b.reported_on ?? "").localeCompare(a.reported_on ?? "")) };
+  } catch {
+    return { ok: false };
+  } finally {
+    clearTimeout(t);
   }
 }
 

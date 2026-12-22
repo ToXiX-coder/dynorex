@@ -16,11 +16,14 @@ export function Chip({
   selected = false,
   onPress,
   action = false,
+  accessibilityLabel = label,
 }: {
   label: string;
   selected?: boolean;
   onPress: () => void;
   action?: boolean;
+  /** when the label alone doesn't say what it answers ("Yes") */
+  accessibilityLabel?: string;
 }) {
   const spring = usePressSpring(0.97);
   const reduced = useReducedMotion();
@@ -39,7 +42,7 @@ export function Chip({
     <AnimatedPressable
       accessibilityRole={action ? "button" : "checkbox"}
       accessibilityState={action ? undefined : { checked: selected }}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       onPressIn={spring.onPressIn}
       onPressOut={spring.onPressOut}

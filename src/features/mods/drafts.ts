@@ -13,6 +13,8 @@ export interface ModDraft {
   deltas: Record<string, { delta: string; unit: string }>;
   /** true once the person tapped Save while offline: sync will submit it when back online */
   queued: boolean;
+  /** saved from the quick log (D-82): once sent, it joins the list waiting to be finished */
+  quick?: boolean;
   updatedAt: number;
 }
 

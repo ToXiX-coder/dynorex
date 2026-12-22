@@ -8,7 +8,7 @@ import {
   parseLapList,
   parseLapTime,
 } from "@/domain/proof";
-import { toRecallItems, usDate } from "../../supabase/functions/_shared/recalls";
+import { recallDate, toRecallItems } from "../../supabase/functions/_shared/recalls";
 
 describe("lap times", () => {
   it("reads common formats and refuses impossible laps", () => {
@@ -136,7 +136,7 @@ describe("NHTSA recall answers", () => {
         summary: "s",
         consequence: null,
         remedy: null,
-        reported_on: "2017-06-10",
+        reported_on: "2017-10-06",
         park_it: false,
       },
       {
@@ -151,8 +151,9 @@ describe("NHTSA recall answers", () => {
     ]);
     expect(toRecallItems({ Message: "error" })).toEqual([]);
     // a date that doesn't exist would make the database refuse the whole batch
-    expect(usDate("13/40/2020")).toBeNull();
-    expect(usDate("02/30/2021")).toBeNull();
-    expect(usDate("02/28/2021")).toBe("2021-02-28");
+    expect(recallDate("40/13/2020")).toBeNull();
+    expect(recallDate("30/02/2021")).toBeNull();
+    expect(recallDate("28/02/2021")).toBe("2021-02-28"); // NHTSA sends the day first
+    expect(recallDate("06/03/2019")).toBe("2019-03-06");
   });
 });

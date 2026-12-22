@@ -19,7 +19,8 @@
 
 Processors: Supabase (database, auth, storage, functions), Expo (push delivery, builds), Sentry (crashes),
 RevenueCat (purchase validation), Apple and Google (stores, IAP), NHTSA (vehicle make/model lookup; the VIN goes
-to NHTSA's public decoder only when the owner taps "Fill in from VIN", straight from the phone, D-68), Mapbox
+to NHTSA's public decoder only when someone taps "Fill in from VIN" (D-68) or "Look up" in the VIN lookup
+(D-85), straight from the phone; a looked-up VIN isn't stored unless they add the vehicle), Mapbox
 (route maps; meeting-place search when Paddock is on: the typed search and, only if the host shares location, a
 point rounded to about 1 km), Anthropic (when receipt scan is on, D-68: the receipt photo the owner chooses to
 scan, re-encoded on the phone without location data; read once and not stored by Dynorex; Torq chat when on,

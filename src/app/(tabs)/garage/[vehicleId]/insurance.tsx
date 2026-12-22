@@ -9,7 +9,7 @@ import { InlineError, InlineNotice } from "@/components/feedback/Inline";
 import { EmptyState, LoadingState } from "@/components/feedback/States";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
-import { formatMoney } from "@/domain/money";
+import { useMoney } from "@/features/garage/moneyPrivacy";
 import { insuranceHtml, insuranceText, insuranceTotals } from "@/domain/proof";
 import type { MappedError } from "@/features/auth/errors";
 import { buildService } from "@/features/garage/buildService";
@@ -30,6 +30,7 @@ export default function InsuranceList() {
   const [receipts, setReceipts] = useState<ReceiptRow[]>([]);
   const [error, setError] = useState<MappedError | null>(null);
   const [busy, setBusy] = useState(false);
+  const { money } = useMoney();
   const [fallback, setFallback] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -100,7 +101,7 @@ export default function InsuranceList() {
           <Card style={{ gap: 2 }}>
             <Text variant="title">{car}</Text>
             <Text>
-              {`${t.count} modification${t.count === 1 ? "" : "s"} · ${formatMoney(t.totalMinor, t.currency)} recorded${t.mixedCurrency ? " (other currencies not added)" : ""} · ${t.receipts} with receipts`}
+              {`${t.count} modification${t.count === 1 ? "" : "s"} · ${money(t.totalMinor, t.currency)} recorded${t.mixedCurrency ? " (other currencies not added)" : ""} · ${t.receipts} with receipts`}
             </Text>
             {t.priced < t.count ? (
               <Text
@@ -131,7 +132,7 @@ export default function InsuranceList() {
                   {m.name}
                 </Text>
                 {m.cost_minor !== null && m.currency ? (
-                  <Text variant="caption">{formatMoney(Number(m.cost_minor), m.currency)}</Text>
+                  <Text variant="caption">{money(Number(m.cost_minor), m.currency)}</Text>
                 ) : (
                   <Text variant="caption" muted>
                     No cost

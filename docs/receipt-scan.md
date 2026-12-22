@@ -6,7 +6,8 @@ Build Record as "Paperwork on file".
 
 ## How it works
 
-1. The phone re-encodes the photo (no location or camera data), the same as every upload.
+1. The phone re-encodes the photo (no location or camera data), the same as every upload. The owner can then cover
+   private details (D-81); only the covered copy goes any further.
 2. The app sends it, as base64, to the `receipt-scan` Edge Function, signed in.
 3. The function checks the bytes like register-photo does, then `receipt_scan_allow()` (10 an hour, 30 a day).
 4. It asks Claude (`claude-opus-5-5`) for one forced tool answer (`receipt_fields`), never free text.

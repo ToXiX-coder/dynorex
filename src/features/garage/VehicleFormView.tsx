@@ -36,6 +36,7 @@ import type { ErrorKey } from "@/domain/copy/errors";
 import { fieldErrors, vehicleForKind, vehicleFormSchema, type VehicleForm } from "@/domain/validation/build";
 import { buildService, type StockLookup } from "@/features/garage/buildService";
 import { isVinShape, normalizeVin } from "@/domain/record";
+import type { VinPrefill } from "@/features/tools/vinHandoff";
 import { decodeVin, nhtsa, type NhtsaMake, type NhtsaModel } from "@/services/nhtsa";
 import type { VehicleRow } from "@/services/supabase/database.types";
 import { color, radius, space } from "@/theme/tokens";
@@ -86,6 +87,7 @@ const own = (row: VehicleRow | null | undefined, k: string) =>
  */
 export function VehicleFormView({
   initial,
+  prefill,
   submitLabel,
   busy,
   error,
@@ -93,6 +95,8 @@ export function VehicleFormView({
   children,
 }: {
   initial?: VehicleRow | null;
+  /** a new vehicle's details from the VIN lookup (D-85) */
+  prefill?: VinPrefill | null;
   submitLabel: string;
   busy: boolean;
   error: ErrorKey | null;
@@ -100,12 +104,12 @@ export function VehicleFormView({
   children?: React.ReactNode;
 }) {
   const [f, setF] = useState<Fields>(() => ({
-    year: str(initial?.year),
-    make: str(initial?.make),
-    model: str(initial?.model),
-    trim_level: str(initial?.trim_level),
+    year: str(initial?.year ?? prefill?.year),
+    make: str(initial?.make ?? prefill?.make).slice(0, 50),
+    model: str(initial?.model ?? prefill?.model).slice(0, 50),
+    trim_level: str(initial ? initial.trim_level : prefill?.trim).slice(0, 50),
     nickname: str(initial?.nickname),
-    vin: str(initial?.vin),
+    vin: str(initial ? initial.vin : prefill?.vin),
     odometer: str(initial?.odometer),
     description: str(initial?.description),
     baseline_hp: own(initial, "baseline_hp"),
@@ -122,7 +126,7 @@ export function VehicleFormView({
     motor_kw: initial?.motor_w ? String(Number(initial.motor_w) / 1000) : "",
     battery_v: str(initial?.battery_v),
   }));
-  const [kind, setKind] = useState<VehicleKind>(() => kindOf(initial));
+  const [kind, setKind] = useState<VehicleKind>(() => (initial ? kindOf(initial) : (prefill?.kind ?? "car")));
   const [road, setRoad] = useState<"street" | "offroad" | null>(() =>
     initial?.street_legal === true ? "street" : initial?.street_legal === false ? "offroad" : null,
   );
@@ -145,7 +149,9 @@ export function VehicleFormView({
 
   // D-68: year, make, model and trim from the VIN, only when the owner taps for it
   const [decoding, setDecoding] = useState(false);
-  const [vinNote, setVinNote] = useState<string | null>(null);
+  const [vinNote, setVinNote] = useState<string | null>(
+    prefill ? "Year, make, model and trim came from the VIN lookup. Check they match." : null,
+  );
   const fillFromVin = async () => {
     setDecoding(true);
     const r = await decodeVin(normalizeVin(f.vin));

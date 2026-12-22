@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { formatMoney } from "@/domain/money";
+import { useMoney } from "@/features/garage/moneyPrivacy";
 import { palette, themeState } from "@/theme/palette";
 import { color, space } from "@/theme/tokens";
 import { a11yHidden } from "@/utils/a11y";
@@ -34,6 +34,7 @@ export function CostChart({
   currency: string;
   categories: { category: string; spent: number; share: number }[];
 }) {
+  const { money, spoken } = useMoney();
   const top = categories.slice(0, 4);
   const rest = categories.slice(4);
   const slices = rest.length
@@ -74,7 +75,7 @@ export function CostChart({
             key={s.category}
             style={styles.legendRow}
             accessible
-            accessibilityLabel={`${s.category === "other" ? "Other" : categoryLabel(s.category)}: ${formatMoney(s.spent, currency)}, ${Math.round(s.share * 100)} percent`}
+            accessibilityLabel={`${s.category === "other" ? "Other" : categoryLabel(s.category)}: ${spoken(s.spent, currency)}, ${Math.round(s.share * 100)} percent`}
           >
             <View style={[styles.swatch, { backgroundColor: SLICE[i % SLICE.length] }]} />
             <View style={{ flex: 1 }}>
@@ -85,7 +86,7 @@ export function CostChart({
                 <Text variant="bodyStrong" style={styles.num}>{`${Math.round(s.share * 100)}%`}</Text>
               </View>
               <Text variant="caption" muted style={styles.num}>
-                {formatMoney(s.spent, currency)}
+                {money(s.spent, currency)}
               </Text>
             </View>
           </View>

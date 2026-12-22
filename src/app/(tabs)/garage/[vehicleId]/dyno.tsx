@@ -20,7 +20,7 @@ import type { ErrorKey } from "@/domain/copy/errors";
 import type { MappedError } from "@/features/auth/errors";
 import { usePhotoUploads } from "@/features/garage/usePhotoUploads";
 import { analytics } from "@/services/analytics";
-import { pickPhoto } from "@/services/media/photos";
+import { pickReceipt } from "@/features/receipts/coverStore";
 import { buildService } from "@/features/garage/buildService";
 import { proofService } from "@/features/garage/proofService";
 import type { DynoBrand, DynoCorrection, DynoResultRow, ModRow } from "@/services/supabase/database.types";
@@ -142,7 +142,7 @@ export default function DynoLog() {
               selected={false}
               onPress={async () => {
                 setPhotoError(null);
-                const p = await pickPhoto("library");
+                const p = await pickReceipt("library");
                 if (!p.ok) return setPhotoError(p.error.key);
                 if (p.data) void uploads.add(p.data, { kind: "dyno", resultId: r.id });
               }}

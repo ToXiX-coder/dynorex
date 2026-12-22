@@ -9,6 +9,7 @@ import { PitchBadge } from "@/components/feedback/PitchBadge";
 import { RobotsForPath } from "@/components/seo/PageMeta";
 import { BrandSplash } from "@/components/mascot/BrandSplash";
 import { TourCard } from "@/features/tour/Tour";
+import { CoverHost } from "@/features/receipts/CoverHost";
 import { AuthProvider, useAuth } from "@/features/auth/AuthProvider";
 import { AppProviders } from "@/providers/AppProviders";
 import { mark } from "@/services/monitoring/perf";
@@ -88,6 +89,7 @@ function RootNavigator() {
           <Themed>
             <AppStack gate={gate} />
             {showApp ? <TourCard /> : null}
+            <CoverHost />
           </Themed>
         </View>
       ) : null}

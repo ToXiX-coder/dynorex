@@ -10,9 +10,10 @@ import { Screen } from "@/components/Screen";
 import { SectionHeader } from "@/components/SectionHeader";
 import { Text } from "@/components/Text";
 import { checkProductLink } from "@/domain/links";
-import { CURRENCIES, formatMoney, parseMoney, type Currency } from "@/domain/money";
+import { CURRENCIES, parseMoney, type Currency } from "@/domain/money";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { SignInPrompt } from "@/features/auth/SignInPrompt";
+import { useMoney } from "@/features/garage/moneyPrivacy";
 import { buildService } from "@/features/garage/buildService";
 import { useAction } from "@/hooks/useAction";
 import { useCachedLoad } from "@/hooks/useCachedLoad";
@@ -38,6 +39,7 @@ export default function Wishlist() {
 
 function WishlistInner() {
   const { data, loading, error, refresh } = useCachedLoad("wishlist", buildService.listWishlist);
+  const { money, spoken } = useMoney();
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [price, setPrice] = useState("");
@@ -135,7 +137,9 @@ function WishlistInner() {
           <Card key={w.id}>
             <Text variant="title">{w.name}</Text>
             {w.price_minor !== null && w.currency ? (
-              <Text>{formatMoney(Number(w.price_minor), w.currency)}</Text>
+              <Text accessibilityLabel={`Price ${spoken(Number(w.price_minor), w.currency)}`}>
+                {money(Number(w.price_minor), w.currency)}
+              </Text>
             ) : null}
             {w.is_affiliate ? <Text variant="caption">Affiliate link: Dynorex may earn a commission</Text> : null}
             <View style={styles.chips}>

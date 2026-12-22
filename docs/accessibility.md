@@ -25,6 +25,7 @@ large destructive-button labels (D-08); red is never used for body text (D-09).
 - Text scales to 200% (`maxFontSizeMultiplier={2}`); layouts wrap rather than truncate key text.
 - Charts have text legends with amounts and percentages (CostChart).
 - Modals: focus starts on the title; Cancel is always present.
+- Covering a receipt (D-81) works without dragging: Cover top, Cover bottom and Undo are buttons.
 
 ## Manual checks still needed on devices (before release)
 

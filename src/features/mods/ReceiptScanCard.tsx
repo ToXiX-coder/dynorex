@@ -6,7 +6,8 @@ import { InlineError, InlineNotice } from "@/components/feedback/Inline";
 import { Text } from "@/components/Text";
 import type { ErrorKey } from "@/domain/copy/errors";
 import { haptic } from "@/services/haptics";
-import { pickPhoto, type PreparedPhoto } from "@/services/media/photos";
+import type { PreparedPhoto } from "@/services/media/photos";
+import { pickReceipt } from "@/features/receipts/coverStore";
 import { config } from "@/services/config";
 import { space } from "@/theme/tokens";
 import { scanReceipt, type ScannedReceipt } from "./receiptScan";
@@ -23,7 +24,7 @@ export function ReceiptScanCard({ onScanned }: { onScanned: (r: ScannedReceipt, 
   const scan = async (source: "camera" | "library") => {
     setError(null);
     setResult(null);
-    const picked = await pickPhoto(source);
+    const picked = await pickReceipt(source);
     if (!picked.ok) return setError(picked.error.key);
     if (!picked.data) return;
     setBusy(true);

@@ -24,7 +24,7 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { Text } from "@/components/Text";
 import { haptic } from "@/services/haptics";
 import { honkLine, odometerBadge } from "@/domain/easterEggs";
-import { formatMoney } from "@/domain/money";
+import { useMoney } from "@/features/garage/moneyPrivacy";
 import { dayText } from "@/domain/when";
 import type { ModCategoryId, ModStatusId } from "@/domain/validation/build";
 import { buildPath } from "@/domain/deepLinks";
@@ -35,6 +35,7 @@ import { BuildRecordCard } from "@/features/record/BuildRecordCard";
 import { MaintenanceCard } from "@/features/garage/MaintenanceBits";
 import { PerfCard } from "@/features/garage/PerfBits";
 import { RecallsCard, RecordsCard } from "@/features/garage/ProofBits";
+import { QuickLogsCard } from "@/features/mods/QuickLogsCard";
 import { PlusInsights } from "@/features/plus/PlusInsights";
 import { ShareButton } from "@/features/social/ShareButton";
 import { socialService } from "@/features/social/socialService";
@@ -211,6 +212,7 @@ export default function VehicleDetail() {
         {/* D-80: four tabs, so the mods are one glance away instead of five screens down */}
         <PageTabs label="Vehicle sections" tabs={tabs} value={tab} onChange={openTab} />
         <TabPanel active={tab === "mods"}>
+          {sold ? null : <QuickLogsCard vehicleId={id} mods={mods} />}
           {mods.length === 0 ? (
             sold ? (
               <Text muted>No mods were logged before the sale.</Text>
@@ -446,6 +448,7 @@ function MileageRow({
 
 function ModRowView({ m, vehicleId }: { m: ModRow; vehicleId: string }) {
   const date = dayText(m.installed_on ?? m.created_at);
+  const { money } = useMoney();
   return (
     <Pressable
       accessibilityRole="link"
@@ -464,7 +467,7 @@ function ModRowView({ m, vehicleId }: { m: ModRow; vehicleId: string }) {
           <View style={styles.meta}>
             <StatusChip status={m.status as ModStatusId} />
             {m.cost_minor !== null && m.currency ? (
-              <Text variant="caption">{formatMoney(Number(m.cost_minor), m.currency)}</Text>
+              <Text variant="caption">{money(Number(m.cost_minor), m.currency)}</Text>
             ) : null}
           </View>
           {m.notes ? (

@@ -20,6 +20,7 @@ export default function GarageStack() {
       <Stack.Screen name="[vehicleId]/laps" options={{ title: "Track laps" }} />
       <Stack.Screen name="[vehicleId]/insurance" options={{ title: "Insurance mod list" }} />
       <Stack.Screen name="[vehicleId]/mods/new" options={{ title: "Add mod" }} />
+      <Stack.Screen name="[vehicleId]/mods/quick" options={{ title: "Quick log" }} />
       <Stack.Screen name="[vehicleId]/mods/[modId]/index" options={{ title: "Mod" }} />
       <Stack.Screen name="[vehicleId]/mods/[modId]/edit" options={{ title: "Edit mod" }} />
     </Stack>

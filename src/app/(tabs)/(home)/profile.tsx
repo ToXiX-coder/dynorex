@@ -124,7 +124,7 @@ export default function MyProfile() {
         <MenuRow title="Your garage" href="/garage" />
         <MenuRow title="Your year in the garage" detail="A card of what you got done, to share" href="/wrapped" />
         <MenuRow title="Saved" detail="Builds, events, drives, posts, parts and shops you saved" href="/saved" />
-        <MenuRow title="Tools" detail="Tire size, wheel offset, gearing and more" href="/tools" />
+        <MenuRow title="Tools" detail="VIN lookup, tire size, used e-moto check and more" href="/tools" />
         {profile.username ? (
           <MenuRow title="Your public profile" detail="What other people see" href={`/u/${profile.username}`} />
         ) : null}

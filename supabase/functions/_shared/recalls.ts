@@ -1,6 +1,7 @@
 // Turns an NHTSA "recallsByVehicle" answer into the rows store_recalls() takes. Pure, so it is unit-tested.
 // Answer shape (checked 2026-10-14): { Count, Message, results: [{ NHTSACampaignNumber, Component, Summary,
-// Consequence, Remedy, ReportReceivedDate: "06/10/2017", parkIt, ... }] }.
+// Consequence, Remedy, ReportReceivedDate: "21/02/2020", parkIt, ... }] }. Dates are day first (checked 2026-12-22 on
+// 89 recalls: 53 had a first number over 12, none had a second).
 
 export type RecallItem = {
   campaign: string;
@@ -14,11 +15,11 @@ export type RecallItem = {
 
 const text = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 
-/** "MM/DD/YYYY" to "YYYY-MM-DD"; anything else, or a date that doesn't exist, is null. */
-export function usDate(v: unknown): string | null {
+/** "DD/MM/YYYY" to "YYYY-MM-DD"; anything else, or a date that doesn't exist, is null. */
+export function recallDate(v: unknown): string | null {
   const m = typeof v === "string" ? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v.trim()) : null;
   if (!m) return null;
-  const iso = `${m[3]}-${m[1]}-${m[2]}`;
+  const iso = `${m[3]}-${m[2]}-${m[1]}`;
   const d = new Date(`${iso}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : null;
 }
@@ -36,7 +37,7 @@ export function toRecallItems(answer: unknown): RecallItem[] {
       summary: text(r.Summary, 4000),
       consequence: text(r.Consequence, 4000),
       remedy: text(r.Remedy, 4000),
-      reported_on: usDate(r.ReportReceivedDate),
+      reported_on: recallDate(r.ReportReceivedDate),
       park_it: r.parkIt === true,
     });
   }

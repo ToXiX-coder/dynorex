@@ -22,6 +22,7 @@ import {
 } from "@/domain/maintenance";
 import { kindNoun, kindOf, type VehicleKind } from "@/domain/vehicleKind";
 import { parsePrice, priceText } from "@/domain/shop";
+import { MASK, useMoney } from "@/features/garage/moneyPrivacy";
 import { dayText, localToday } from "@/domain/when";
 import { icsFileName, serviceIcs } from "@/domain/calendar";
 import { shareIcs } from "@/features/paddock/addToCalendar";
@@ -52,6 +53,7 @@ export default function Maintenance() {
   const { vehicleId, new: startNew } = useLocalSearchParams<{ vehicleId: string; new?: string }>();
   const id = String(vehicleId);
   const [vehicle, setVehicle] = useState<VehicleRow | null>(null);
+  const { masked } = useMoney();
   const [records, setRecords] = useState<MaintenanceRecord[] | null>(null);
   const [error, setError] = useState<MappedError | null>(null);
   // "new", a record to edit, or a due job being marked done (a new record for it, the old one stays as history)
@@ -148,7 +150,9 @@ export default function Maintenance() {
                 <Text variant="bodyStrong" style={{ flex: 1 }}>
                   {r.title}
                 </Text>
-                {r.cost_minor !== null ? <Text variant="caption">{priceText(r.cost_minor, r.currency)}</Text> : null}
+                {r.cost_minor !== null ? (
+                  <Text variant="caption">{masked ? MASK : priceText(r.cost_minor, r.currency)}</Text>
+                ) : null}
               </View>
               <Text variant="caption" muted>
                 {`${new Date(`${r.done_on}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}${r.odometer !== null ? ` · ${r.odometer.toLocaleString()} mi` : ""}`}

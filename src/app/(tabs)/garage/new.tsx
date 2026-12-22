@@ -1,6 +1,6 @@
 import * as Crypto from "expo-crypto";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { UploadList } from "@/components/build/UploadList";
 import { Button } from "@/components/buttons/Button";
@@ -13,6 +13,7 @@ import { SignInPrompt } from "@/features/auth/SignInPrompt";
 import { buildService } from "@/features/garage/buildService";
 import { usePhotoUploads } from "@/features/garage/usePhotoUploads";
 import { VehicleFormView, type VehicleSubmit } from "@/features/garage/VehicleFormView";
+import { peekVinPrefill, setVinPrefill } from "@/features/tools/vinHandoff";
 import { useAction } from "@/hooks/useAction";
 import { analytics } from "@/services/analytics";
 import { pickPhoto, type PreparedPhoto } from "@/services/media/photos";
@@ -28,6 +29,9 @@ export default function AddVehicle() {
   const [savedId, setSavedId] = useState<string | null>(null);
   const save = useAction((v: VehicleSubmit) => buildService.createVehicle(v, clientRef.current));
   const uploads = usePhotoUploads();
+  // D-85: arriving from the VIN lookup, the form starts filled in; used once, so the next new vehicle starts blank
+  const [prefill] = useState(peekVinPrefill);
+  useEffect(() => setVinPrefill(null), []);
 
   if (status !== "signedIn")
     return (
@@ -58,6 +62,7 @@ export default function AddVehicle() {
   return (
     <Screen>
       <VehicleFormView
+        prefill={prefill}
         submitLabel="Save vehicle"
         busy={save.busy}
         error={save.error?.key ?? null}

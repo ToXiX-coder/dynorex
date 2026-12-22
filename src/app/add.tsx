@@ -4,7 +4,16 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Button } from "@/components/buttons/Button";
 import { ComingSoonBadge } from "@/components/feedback/States";
 import { InlineError } from "@/components/feedback/Inline";
-import { CalendarIcon, CarIcon, LockIcon, ReceiptIcon, RoadIcon, TagIcon, WrenchIcon } from "@/components/icons";
+import {
+  CalendarIcon,
+  CameraIcon,
+  CarIcon,
+  LockIcon,
+  ReceiptIcon,
+  RoadIcon,
+  TagIcon,
+  WrenchIcon,
+} from "@/components/icons";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { useAuth } from "@/features/auth/AuthProvider";
@@ -21,7 +30,8 @@ const V2 = [
   { title: "Record a drive", detail: "Part of Line." },
 ];
 
-type Job = "mod" | "service";
+type Job = "quick" | "mod" | "service";
+const JOB_LABEL: Record<Job, string> = { quick: "Quick log on", mod: "Add a mod to", service: "Log maintenance on" };
 
 /** Creation chooser opened by the centre + button, the everyday jobs first (D-80). Build actions work; v2 actions are honest teasers. */
 export default function AddChooser() {
@@ -42,9 +52,11 @@ export default function AddChooser() {
   const go = (path: Parameters<typeof router.replace>[0]) => router.replace(path);
   const openJob = (job: Job, vehicleId: string) =>
     go(
-      job === "mod"
-        ? `/garage/${vehicleId}/mods/new`
-        : { pathname: "/garage/[vehicleId]/maintenance", params: { vehicleId, new: "1" } },
+      job === "quick"
+        ? `/garage/${vehicleId}/mods/quick`
+        : job === "mod"
+          ? `/garage/${vehicleId}/mods/new`
+          : { pathname: "/garage/[vehicleId]/maintenance", params: { vehicleId, new: "1" } },
     );
   const start = async (job: Job) => {
     setErrorKey(null);
@@ -74,7 +86,7 @@ export default function AddChooser() {
             <Pressable
               key={v.id}
               accessibilityRole="button"
-              accessibilityLabel={`${picking.job === "mod" ? "Add a mod to" : "Log maintenance on"} ${v.nickname ?? `${v.year} ${v.make} ${v.model}`}`}
+              accessibilityLabel={`${JOB_LABEL[picking.job]} ${v.nickname ?? `${v.year} ${v.make} ${v.model}`}`}
               onPress={() => openJob(picking.job, v.id)}
               style={[styles.row, styles.active]}
             >
@@ -88,6 +100,15 @@ export default function AddChooser() {
         )
       ) : (
         <>
+          <Pressable accessibilityRole="button" onPress={() => void start("quick")} style={[styles.row, styles.active]}>
+            <CameraIcon color={color.accent} />
+            <View style={{ flex: 1 }}>
+              <Text variant="title">Quick log</Text>
+              <Text variant="caption" muted>
+                Snap the receipt, type one line. Finish it later.
+              </Text>
+            </View>
+          </Pressable>
           <Pressable accessibilityRole="button" onPress={() => void start("mod")} style={[styles.row, styles.active]}>
             <WrenchIcon color={color.accent} />
             <View style={{ flex: 1 }}>

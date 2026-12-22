@@ -13,7 +13,7 @@ import { Screen } from "@/components/Screen";
 import { SectionHeader } from "@/components/SectionHeader";
 import { Text } from "@/components/Text";
 import type { ErrorKey } from "@/domain/copy/errors";
-import { formatMoney } from "@/domain/money";
+import { useMoney } from "@/features/garage/moneyPrivacy";
 import { dayText } from "@/domain/when";
 import { SPEC_DISCLAIMER, type SpecDeltas, type SpecField } from "@/domain/specs";
 import { MOD_STATUSES, type ModCategoryId, type ModStatusId } from "@/domain/validation/build";
@@ -42,6 +42,7 @@ export default function ModDetail() {
   const [mod, setMod] = useState<ModRow | null | undefined>(undefined);
   const [photos, setPhotos] = useState<ModPhotoRow[]>([]);
   const [loadError, setLoadError] = useState<ErrorKey | null>(null);
+  const { money } = useMoney();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [photoError, setPhotoError] = useState<ErrorKey | null>(null);
   const del = useAction(buildService.deleteMod);
@@ -129,7 +130,7 @@ export default function ModDetail() {
         <Row k="Part number" v={mod.part_number} />
         <Row
           k="Cost"
-          v={mod.cost_minor !== null && mod.currency ? formatMoney(Number(mod.cost_minor), mod.currency) : null}
+          v={mod.cost_minor !== null && mod.currency ? money(Number(mod.cost_minor), mod.currency) : null}
         />
         <Row k="Installed" v={mod.installed_on ? dayText(mod.installed_on) : null} />
         <Row

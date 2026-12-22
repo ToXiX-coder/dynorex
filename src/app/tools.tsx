@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { Chip } from "@/components/buttons/Chip";
@@ -18,35 +19,49 @@ import {
   tireDims,
   wheelFitment,
 } from "@/domain/calculators";
+import { EmotoCheck } from "@/features/tools/EmotoCheck";
+import { VinLookup } from "@/features/tools/VinLookup";
 import { color, space, type } from "@/theme/tokens";
 
-type Tool = "tires" | "wheels" | "gearing" | "drag" | "fuel";
+type Tool = "vin" | "tires" | "wheels" | "gearing" | "drag" | "fuel" | "emoto";
 const TOOLS: { id: Tool; label: string }[] = [
+  { id: "vin", label: "VIN lookup" },
   { id: "tires", label: "Tire size" },
   { id: "wheels", label: "Wheel offset" },
   { id: "gearing", label: "Gearing" },
   { id: "drag", label: "Quarter mile" },
   { id: "fuel", label: "Fuel cost" },
+  { id: "emoto", label: "Used e-moto" },
 ];
 
-/** Car calculators. Everything runs on the phone; results are estimates. */
+/**
+ * Calculators, plus the VIN lookup (D-85, `?tool=vin`) and the used e-moto check (D-84, `?tool=emoto`). Everything but
+ * the VIN lookup runs on the phone; the calculators' results are estimates.
+ */
 export default function Tools() {
-  const [tool, setTool] = useState<Tool>("tires");
+  const { tool: asked } = useLocalSearchParams<{ tool?: string }>();
+  const [tool, setTool] = useState<Tool>(TOOLS.find((t) => t.id === asked)?.id ?? "tires");
   return (
     <Screen>
       <Text variant="caption" muted>
-        Quick math for planning mods. Results are estimates; check fitment with your shop before you buy.
+        {tool === "vin"
+          ? "See what a car, truck or motorcycle was built as, and its recalls. Handy before you buy one."
+          : tool === "emoto"
+            ? "Looking at a used e-moto? Go through this with the bike in front of you. Your answers stay on this device."
+            : "Quick math for planning mods. Results are estimates; check fitment with your shop before you buy."}
       </Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }} accessibilityRole="tablist">
         {TOOLS.map((t) => (
           <Chip key={t.id} label={t.label} selected={tool === t.id} onPress={() => setTool(t.id)} />
         ))}
       </View>
+      {tool === "vin" ? <VinLookup /> : null}
       {tool === "tires" ? <Tires /> : null}
       {tool === "wheels" ? <Wheels /> : null}
       {tool === "gearing" ? <Gearing /> : null}
       {tool === "drag" ? <Drag /> : null}
       {tool === "fuel" ? <Fuel /> : null}
+      {tool === "emoto" ? <EmotoCheck /> : null}
     </Screen>
   );
 }

@@ -32,7 +32,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
       },
       {
         title: "Privacy and safety",
-        detail: "Default visibility, blocked people",
+        detail: "Default visibility, hide costs, blocked people",
         href: "/settings/privacy",
         needsAccount: true,
         Icon: LockIcon,

@@ -6,7 +6,7 @@ import { Button } from "@/components/buttons/Button";
 import { InlineError } from "@/components/feedback/Inline";
 import { Text } from "@/components/Text";
 import type { ErrorKey } from "@/domain/copy/errors";
-import { pickPhoto } from "@/services/media/photos";
+import { pickReceipt } from "@/features/receipts/coverStore";
 import type { ReceiptRow } from "@/services/supabase/database.types";
 import { color, radius, space, touch } from "@/theme/tokens";
 import { receiptsFor, recordsService, type ReceiptFor } from "./recordsService";
@@ -73,7 +73,7 @@ export function Receipts({ vehicleId, item }: { vehicleId: string; item: Receipt
               disabled={uploads.busy}
               onPress={async () => {
                 setError(null);
-                const r = await pickPhoto(src);
+                const r = await pickReceipt(src);
                 if (!r.ok) return setError(r.error.key);
                 if (r.data) void uploads.add(r.data, { kind: "receipt", vehicleId, ...item });
               }}

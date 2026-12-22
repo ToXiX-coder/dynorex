@@ -182,6 +182,9 @@ const CASES: [string, () => ComponentType, Record<string, string>, number?][] = 
   ["Club page", () => require("@/app/clubs/[clubId]").default, { clubId: "d0000000-0000-4000-8000-000000000801" }],
   ["Post page", () => require("@/app/posts/[postId]").default, { postId: "d0000000-0000-4000-8000-000000000902" }],
   ["Ask Torq", () => require("@/app/torq").default, { vehicleId: WRX }],
+  ["Quick log", () => require("@/app/(tabs)/garage/[vehicleId]/mods/quick").default, { vehicleId: WRX }],
+  ["VIN lookup", () => require("@/app/tools").default, { tool: "vin" }, 8],
+  ["Used e-moto check", () => require("@/app/tools").default, { tool: "emoto" }, 15],
   ["Your driver", () => require("@/app/(tabs)/(home)/driver").default, {}],
 ];
 
