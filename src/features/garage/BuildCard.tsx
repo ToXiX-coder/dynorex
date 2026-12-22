@@ -104,7 +104,7 @@ function CardSheet({
           ) : (
             <View ref={ref} collapsable={false} style={styles.card}>
               <View style={styles.head}>
-                <LogoMark size={34} />
+                <LogoMark size={28} />
                 <Text style={styles.kicker}>PROVE YOUR BUILD</Text>
               </View>
               <VehicleArt

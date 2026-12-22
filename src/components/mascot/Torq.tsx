@@ -32,17 +32,17 @@ export const Torq = memo(function Torq({
 });
 
 // The DynoRex logo is the owner's artwork (D-53), exported by scripts/export-brand.ts with a transparent
-// background: the mark is the spiked head (tachometer eye) over the car, the lockup adds the DYNOREX wordmark.
+// background: the mark is the raptor head with a tachometer eye (D-78), the lockup adds the DYNOREX wordmark.
 const MARK_PNG = require("../../../assets/brand/png/logo-mark-3x.png");
 const LOCKUP_PNG = require("../../../assets/brand/png/logo-lockup-3x.png");
 const WORDMARK_PNG = require("../../../assets/brand/png/logo-wordmark-3x.png");
 // height / width of each crop in scripts/export-brand.ts
 const WORDMARK_RATIO = 197 / 1160;
-const MARK_RATIO = 728 / 1156;
+const MARK_RATIO = 516 / 546;
 const LOCKUP_RATIO = 926 / 1172;
 
 /**
- * The artwork is white and silver line art, made for dark backgrounds. On a light theme the mark and lockup sit on a
+ * The artwork is white and silver, made for dark backgrounds. On a light theme the mark and lockup sit on a
  * small Asphalt plate (the artwork itself is never recoloured), and the wordmark is shown in solid text colour.
  */
 const plate = (pad: number) =>

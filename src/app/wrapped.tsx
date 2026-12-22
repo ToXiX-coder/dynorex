@@ -154,7 +154,7 @@ export default function WrappedScreen() {
           accessibilityLabel={`Your ${year} in the garage: ${data.modsFinished} mods finished. ${stats.map((s) => `${s.value} ${s.label}`).join(". ")}`}
         >
           <View style={styles.head}>
-            <LogoMark size={34} />
+            <LogoMark size={28} />
             <Text style={styles.kicker}>{`MY ${year} IN THE GARAGE`}</Text>
           </View>
           <View style={styles.slash} />

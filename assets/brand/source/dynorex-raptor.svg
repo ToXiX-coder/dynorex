@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 22 546 516" role="img" aria-label="Dynorex raptor">
+  <!-- The Dynorex mark (owner's pick, D-78): a vector trace of the owner's picture. Flat colours, transparent
+       background; made for dark backgrounds. scripts/export-brand.ts cuts every icon and logo from this file. -->
+  <g id="spikes" fill="#AAFF00">
+    <path d="M83 93Q130 65 204 62L171 92Q125 90 83 93Z"/>
+    <path d="M22 161Q80 115 164 102L138 140Q75 147 22 161Z"/>
+    <path d="M8 247Q50 190 130 160L115 205Q60 220 8 247Z"/>
+    <path d="M17 340Q45 285 103 248L96 287Q55 308 17 340Z"/>
+  </g>
+  <!-- runs a little under the head, so no seam shows -->
+  <path id="neck-shadow" fill="#C3C8CC" d="M181 297L200 386L306 437L270 451Q267 453 257 469L264 529Q200 508 157 482L170 400L176 297Z"/>
+  <path id="head" fill="#F4F5F7" d="M264 30L361 70L339 49L366 46L400 69L493 102L524 117L537 182Q518 179 500 183L413 212L338 201L196 247L241 265Q247 268 253 275L390 425Q394 430 400 433L463 460L443 478L402 480L327 426L218 374L179 280L181 297L179 400L157 482L102 414L108 310L118 245L140 180L150 150L182 102L192 90Z"/>
+  <path id="cheek" fill="#C3C8CC" d="M316 225Q301 250 297 300L248 247Z"/>
+  <path id="snout-panel" fill="#C3C8CC" d="M366 116L432 116.5Q437 119 441 128L456 168L407 192L320 172.3L356 116Z"/>
+  <path id="eye" fill="#000000" d="M268 62L432 116.5L366 116L328 179L201 203L222 181Q206 145 224 108L195 114Z"/>
+  <path id="nostril" fill="#111315" d="M476 123L493 127Q499 129 500 136L505 156Q493 142 482 139Z"/>
+  <path id="gauge" fill="#AAFF00" d="M238 177A60 60 0 0 1 230 143A60 60 0 0 1 290 85A60 60 0 0 1 327 99L315 111A48 48 0 0 0 284 100A48 48 0 0 0 236 146A48 48 0 0 0 241.500 174Z"/>
+  <g id="needle" fill="#E10600">
+    <path d="M332 103L294.500 159A10.500 10.500 0 1 1 278 146.500Z"/>
+    <path d="M336 108Q344 118 347 128L330 135L325 123Z"/>
+  </g>
+  <g id="teeth" fill="#F4F5F7">
+    <path d="M361 220L394 225L370 260Z"/>
+    <path d="M410 228L450 216L424 270Z"/>
+    <path d="M468 211Q500 198 528 196L508 240L500 210L480 257Z"/>
+    <path d="M314 293Q345 293 371 342Q366 315 350 296Q378 298 384 314L415 411L444 387L439 428L467 401L462 444Q415 428 400 417L312 315Z"/>
+  </g>
+</svg>

@@ -73,7 +73,7 @@ export function PublicImage({
         ) : (
           // no photo yet: a quiet brand mark instead of an empty box
           <View style={{ opacity: 0.25 }}>
-            <LogoMark size={64} />
+            <LogoMark size={52} />
           </View>
         )}
       </View>

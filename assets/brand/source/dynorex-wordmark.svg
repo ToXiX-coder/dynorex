@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 197" role="img" aria-label="Dynorex">
+  <!-- The DYNOREX name (D-79): the letter shapes of the owner's earlier metal wordmark, redrawn flat to match the
+       raptor mark. scripts/export-brand.ts cuts the header, lockup and splash from this file. -->
+  <g id="letters" fill="#F4F5F7" fill-rule="evenodd">
+    <path d="M24 9L162 10L196 41V99L159 131H78L8 170L53 105V35ZM91 40V100H146L157 88V52L147 40Z"/>
+    <path d="M186 11H238L273 47L310 11H357L292 77V132H251V75Z"/>
+    <path d="M368 11H404L472 78V11H512V132H477L407 66V132H368Z"/>
+    <path d="M562 12H650L674 36V106L646 132H558L532 107V38ZM577 41L571 47V95L576 101H630L635 96V47L630 41Z"/>
+    <path d="M677 12H806L831 37V81L811 97L875 190L801 131L748 87V71H790L793 67V46L790 42H731V132H693V35Z"/>
+    <path d="M835 12H959L979 42H890V61H966L939 86H890V102H984L959 132H852V35Z"/>
+    <path d="M977 12H1024L1060 50L1096 12L1145 9L1082 75L1152 162L1091 134L1059 101L1027 132H980L1035 75Z"/>
+  </g>
+  <g id="shadow" fill="#C3C8CC">
+    <path d="M78 131L8 170L71 117Z"/>
+    <path d="M748 87L784 89L875 190L801 131Z"/>
+    <path d="M1091 134L1100 121L1152 162Z"/>
+  </g>
+</svg>

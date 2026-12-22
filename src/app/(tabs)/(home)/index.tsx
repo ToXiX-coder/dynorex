@@ -259,7 +259,7 @@ function LogoRoar() {
             { transform: [{ rotate: shake.interpolate({ inputRange: [-1, 1], outputRange: ["-6deg", "6deg"] }) }] },
           ]}
         >
-          <LogoMark size={50} />
+          <LogoMark size={40} />
           <LogoWordmark width={118} />
         </Animated.View>
       </Pressable>
