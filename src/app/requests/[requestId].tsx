@@ -69,7 +69,7 @@ function Request() {
     return (
       <View style={{ flex: 1, backgroundColor: color.background, padding: layout.screenGutter }}>
         <ErrorState
-          kind="buildNotFound"
+          kind="pageNotFound"
           onAction={() => (router.canGoBack() ? router.back() : router.replace("/paddock/requests"))}
         />
       </View>

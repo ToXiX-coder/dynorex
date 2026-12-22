@@ -87,7 +87,7 @@ export default function ListingScreen() {
     return (
       <Screen>
         <ErrorState
-          kind="buildNotFound"
+          kind="pageNotFound"
           onAction={() => (router.canGoBack() ? router.back() : router.replace("/paddock"))}
         />
       </Screen>

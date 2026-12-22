@@ -102,7 +102,7 @@ export default function EventScreen() {
   if (ev === null)
     return (
       <Screen>
-        <ErrorState kind="buildNotFound" onAction={() => backOr()} />
+        <ErrorState kind="pageNotFound" onAction={() => backOr()} />
       </Screen>
     );
 

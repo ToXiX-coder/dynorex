@@ -107,7 +107,7 @@ export default function ClubScreen() {
   if (data === null || data.club === null)
     return (
       <Screen>
-        <ErrorState kind="buildNotFound" onAction={() => backOr()} />
+        <ErrorState kind="pageNotFound" onAction={() => backOr()} />
       </Screen>
     );
 

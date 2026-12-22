@@ -133,7 +133,7 @@ export default function LiveDrive() {
   };
 
   if (ev === undefined) return <LoadingState label="Loading drive" />;
-  if (!ev || ev.kind !== "drive") return <InlineError kind="buildNotFound" />;
+  if (!ev || ev.kind !== "drive") return <InlineError kind="pageNotFound" />;
   const me = drivers.find((d) => d.mine);
 
   return (

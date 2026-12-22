@@ -89,7 +89,7 @@ export default function PostScreen() {
   if (post === null)
     return (
       <Screen>
-        <ErrorState kind="buildNotFound" onAction={() => backOr()} />
+        <ErrorState kind="pageNotFound" onAction={() => backOr()} />
       </Screen>
     );
 

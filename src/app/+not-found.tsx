@@ -9,7 +9,7 @@ import { backOr } from "@/components/navigation/stackOptions";
 export default function NotFound() {
   return (
     <Screen>
-      <ErrorState kind="buildNotFound" onAction={() => backOr()} />
+      <ErrorState kind="pageNotFound" onAction={() => backOr()} />
     </Screen>
   );
 }

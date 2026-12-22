@@ -63,7 +63,7 @@ export default function RouteScreen() {
   if (state === "missing")
     return (
       <Screen>
-        <ErrorState kind="buildNotFound" onAction={() => backOr()} />
+        <ErrorState kind="pageNotFound" onAction={() => backOr()} />
       </Screen>
     );
 

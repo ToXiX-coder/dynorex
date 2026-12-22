@@ -260,7 +260,7 @@ describe("Public profile", () => {
     mockProfiles.getPublic.mockResolvedValue(okRes(null));
     const Profile = PublicProfileScreen;
     await renderWith(<Profile />);
-    expect(await screen.findByText(ERROR_COPY.buildNotFound.title)).toBeTruthy();
+    expect(await screen.findByText(ERROR_COPY.pageNotFound.title)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Block" })).toBeNull();
   });
 

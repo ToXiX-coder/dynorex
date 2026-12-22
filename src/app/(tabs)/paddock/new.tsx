@@ -111,7 +111,7 @@ export default function NewEvent() {
   if (editId && original === null)
     return (
       <Screen>
-        <InlineError kind="buildNotFound" />
+        <InlineError kind="pageNotFound" />
       </Screen>
     );
 

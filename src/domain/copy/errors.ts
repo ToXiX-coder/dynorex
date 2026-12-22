@@ -46,6 +46,13 @@ export const ERROR_COPY = {
     actions: ["Go Back"],
     torq: "shrugging",
   },
+  /** Anything that is not a build: posts, events, clubs, listings, profiles, bad links. */
+  pageNotFound: {
+    title: "Not found",
+    body: "This might be private, deleted, or a bad link.",
+    actions: ["Go Back"],
+    torq: "shrugging",
+  },
   rateLimited: { title: "Slow down", body: "You're moving fast. Wait a minute and try again.", actions: ["OK"] },
   modSaveFailed: {
     title: "Couldn't save that mod",
