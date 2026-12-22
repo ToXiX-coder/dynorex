@@ -4,7 +4,8 @@ import { ScrollView, View } from "react-native";
 import { Button } from "@/components/buttons/Button";
 import { Chip } from "@/components/buttons/Chip";
 import { Card } from "@/components/cards/Card";
-import { InlineError } from "@/components/feedback/Inline";
+import { Disclosure } from "@/components/Disclosure";
+import { InlineError, InlineNotice } from "@/components/feedback/Inline";
 import { LoadingState } from "@/components/feedback/States";
 import { TextField } from "@/components/forms/TextField";
 import { RouteTrace } from "@/components/line/RouteTrace";
@@ -36,6 +37,8 @@ const param = (v: string | string[] | undefined) => {
 /**
  * Host a meet, plan a group drive (?routeId=, a shared route) or a club event (?clubId=), or edit your event
  * (?edit=). Date, start time and length are scroll wheels in a dropdown (adjustable controls for screen readers).
+ * Name, place, day and time are up front; repeats, spots and details fold under "More options" (D-87). A meet hosted
+ * in a private club is still public (D-58), so the form says so before anything is typed.
  * The meeting place suggests places as you type (Mapbox, optionally near you) and is shown publicly, so the form
  * asks for a public spot, not a home address. The server checks that the route
  * is shared, that you belong to the club, and that a started event isn't moved.
@@ -64,6 +67,8 @@ export default function NewEvent() {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [route, setRoute] = useState<PublicRoute | null>(null);
   const [club, setClub] = useState<PublicClub | null>(null);
+  const [clubFailed, setClubFailed] = useState(false);
+  const [more, setMore] = useState(false);
   const [original, setOriginal] = useState<EventRow | null | undefined>(editId ? undefined : null);
   // editing keeps the saved time until the day, start time or length is changed
   const [keepTime, setKeepTime] = useState(Boolean(editId));
@@ -76,13 +81,20 @@ export default function NewEvent() {
   useEffect(() => {
     let alive = true;
     if (routeId) void lineService.publicRoute(routeId).then((r) => alive && r.ok && setRoute(r.data));
-    if (clubId) void communityService.club(clubId).then((r) => alive && r.ok && setClub(r.data));
+    const loadClub = (id: string) =>
+      void communityService.club(id).then((r) => {
+        if (!alive) return;
+        if (r.ok && r.data) setClub(r.data);
+        else setClubFailed(true);
+      });
+    if (clubId) loadClub(clubId);
     if (editId)
       void eventService.asOrganizer(editId).then((r) => {
         if (!alive) return;
         const e = r.ok ? r.data : null;
         setOriginal(e);
         if (e) {
+          if (e.club_id) loadClub(e.club_id);
           setStarted(Date.parse(e.starts_at) <= Date.now());
           setTitle(e.title);
           setDescription(e.description ?? "");
@@ -136,7 +148,10 @@ export default function NewEvent() {
     };
     if (!title.trim()) return missing("title");
     if (!place.trim()) return missing("place");
-    if (cap !== null && (!Number.isInteger(cap) || cap < 1 || cap > 5000)) return setFieldError("capacity");
+    if (cap !== null && (!Number.isInteger(cap) || cap < 1 || cap > 5000)) {
+      setMore(true); // the field may be folded away
+      return setFieldError("capacity");
+    }
     if (!keepTime && win.inPast) return setError({ key: "eventInPast" });
     if (routeId && !route) return setError({ key: "routeNotPublic" });
     setBusy(true);
@@ -167,6 +182,14 @@ export default function NewEvent() {
     router.replace(`/events/${r.data}`);
   };
 
+  // folded, the row still says what's set, so nothing is posted unseen
+  const set = [
+    repeat ? `${REPEAT_OPTIONS.find((o) => o.id === repeat)?.label}, ${count} dates` : null,
+    capacity.trim() ? `${capacity.trim()} spots` : null,
+    description.trim() ? "Details added" : null,
+  ].filter(Boolean);
+  const extras = set.length ? set.join(" · ") : editId ? "Spots and details" : "Repeats, spots and details";
+
   return (
     <Screen scrollRef={scroller}>
       <Stack.Screen options={{ title: editId ? "Edit event" : routeId ? "Plan a group drive" : "Create event" }} />
@@ -184,7 +207,22 @@ export default function NewEvent() {
           <InlineError kind="routeNotPublic" />
         )
       ) : null}
-      {club ? <Text variant="caption">{`Hosted in ${club.name}`}</Text> : null}
+      {club?.visibility === "private" ? (
+        <InlineNotice
+          headsUp
+          title="Anyone can see this meet"
+          body={`${club.name} is private, but its meets are public, including the time and place. To keep the exact spot to members, enter a general area here and share the spot in club chat.`}
+        />
+      ) : club ? (
+        <Text variant="caption">{`Hosted in ${club.name}`}</Text>
+      ) : clubFailed ? (
+        // the club didn't load, so it may be a private one: say it anyway
+        <InlineNotice
+          headsUp
+          title="Anyone can see this meet"
+          body="Club meets are public, including the time and place, even when the club is private."
+        />
+      ) : null}
       <TextField
         label="Event name"
         required
@@ -193,6 +231,13 @@ export default function NewEvent() {
         maxLength={100}
         error={fieldError === "title" ? "Give it a name" : null}
         placeholder={routeId ? "Sunrise canyon drive" : "Cars and Coffee"}
+      />
+      <PlaceField
+        label={routeId ? "Meeting point" : "Meeting place"}
+        value={place}
+        onChange={setPlace}
+        onCoords={setCoords}
+        error={fieldError === "place" ? "Say where to meet" : null}
       />
       {started ? (
         <Text variant="caption" muted>
@@ -212,55 +257,50 @@ export default function NewEvent() {
         </>
       )}
       <Text variant="caption">{formatEventTime(when.starts_at, when.ends_at)}</Text>
-      {!editId ? (
-        <View style={{ gap: space.xs }}>
-          <Text variant="label">Repeats</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
-            <Chip label="Just once" selected={repeat === null} onPress={() => setRepeat(null)} />
-            {REPEAT_OPTIONS.map((o) => (
-              <Chip key={o.id} label={o.label} selected={repeat === o.id} onPress={() => setRepeat(o.id)} />
-            ))}
-          </View>
-          {repeat ? (
-            <>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs, alignItems: "center" }}>
+      <Disclosure title="More options" detail={extras} open={more} onToggle={setMore}>
+        {!editId ? (
+          <View style={{ gap: space.xs }}>
+            <Text variant="label">Repeats</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
+              <Chip label="Just once" selected={repeat === null} onPress={() => setRepeat(null)} />
+              {REPEAT_OPTIONS.map((o) => (
+                <Chip key={o.id} label={o.label} selected={repeat === o.id} onPress={() => setRepeat(o.id)} />
+              ))}
+            </View>
+            {repeat ? (
+              <>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs, alignItems: "center" }}>
+                  <Text variant="caption" muted>
+                    How many dates:
+                  </Text>
+                  {[4, 8, 12].map((n) => (
+                    <Chip key={n} label={String(n)} selected={count === n} onPress={() => setCount(n)} />
+                  ))}
+                </View>
                 <Text variant="caption" muted>
-                  How many dates:
+                  {`Last date: ${new Date(seriesDates(when.starts_at, when.ends_at, repeat, count).at(-1)!.starts_at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}. Each date gets its own RSVPs, check-in and chat, and you can cancel any date onward.`}
                 </Text>
-                {[4, 8, 12].map((n) => (
-                  <Chip key={n} label={String(n)} selected={count === n} onPress={() => setCount(n)} />
-                ))}
-              </View>
-              <Text variant="caption" muted>
-                {`Last date: ${new Date(seriesDates(when.starts_at, when.ends_at, repeat, count).at(-1)!.starts_at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}. Each date gets its own RSVPs, check-in and chat, and you can cancel any date onward.`}
-              </Text>
-            </>
-          ) : null}
-        </View>
-      ) : null}
-      <PlaceField
-        label={routeId ? "Meeting point" : "Meeting place"}
-        value={place}
-        onChange={setPlace}
-        onCoords={setCoords}
-        error={fieldError === "place" ? "Say where to meet" : null}
-      />
-      <TextField
-        label="Spots (optional)"
-        value={capacity}
-        onChangeText={setCapacity}
-        keyboardType="number-pad"
-        hint="Leave empty for no limit."
-        error={fieldError === "capacity" ? "Use a number from 1 to 5000" : null}
-      />
-      <TextField
-        label="Details (optional)"
-        value={description}
-        onChangeText={setDescription}
-        multiline
-        maxLength={2000}
-        hint={routeId ? "Pace, stops, and a reminder to follow road laws." : undefined}
-      />
+              </>
+            ) : null}
+          </View>
+        ) : null}
+        <TextField
+          label="Spots (optional)"
+          value={capacity}
+          onChangeText={setCapacity}
+          keyboardType="number-pad"
+          hint="Leave empty for no limit."
+          error={fieldError === "capacity" ? "Use a number from 1 to 5000" : null}
+        />
+        <TextField
+          label="Details (optional)"
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          maxLength={2000}
+          hint={routeId ? "Pace, stops, and a reminder to follow road laws." : undefined}
+        />
+      </Disclosure>
       {error ? <InlineError kind={error.key} /> : null}
       <Button
         title={editId ? "Save changes" : routeId ? "Create group drive" : "Create event"}
