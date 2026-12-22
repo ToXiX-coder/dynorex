@@ -13,7 +13,7 @@ Sign-in off, full app on made-up sample data, for demos and investor pitches.
 | A link anyone can open     | `npm run pitch:export`, then host `dist/pitch` (serve `_expo/` as `expo/`)                |
 
 The investor deck's QR code opens a hosted copy of `npm run pitch:export`. Rebuild and re-host it whenever the app
-changes, or the QR code shows an older app. Last rebuilt 2026-10-17 (Build Record and motion pass).
+changes, or the QR code shows an older app. Last rebuilt 2026-12-22 (buyer brief, faster start; bundle `entry-5a75a2c4`).
 
 Expo Go can show everything except in-app purchase sheets and push; pitch mode never uses those anyway.
 
