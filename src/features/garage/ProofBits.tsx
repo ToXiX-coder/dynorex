@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { Button } from "@/components/buttons/Button";
@@ -25,13 +25,24 @@ const titleCase = (s: string) => s.toLowerCase().replace(/\b\w/g, (c) => c.toUpp
  * by model isn't proof the car is affected, so every recall says to confirm with a dealer. The owner can mark one
  * dealt with (or not their car); that only hides it here.
  */
-export function RecallsCard({ vehicleId, car }: { vehicleId: string; car: string }) {
+export function RecallsCard({
+  vehicleId,
+  car,
+  onAttention,
+}: {
+  vehicleId: string;
+  car: string;
+  /** told how many recalls are still open */
+  onAttention?: (recalls: number) => void;
+}) {
   const [recalls, setRecalls] = useState<VehicleRecall[] | null>(null);
   const [showDone, setShowDone] = useState(false);
   const load = useCallback(() => {
     void proofService.recalls(vehicleId).then((r) => r.ok && setRecalls(r.data));
   }, [vehicleId]);
   useEffect(load, [load]);
+  const openCount = recalls ? recalls.filter((r) => !r.dismissed).length : 0;
+  useEffect(() => onAttention?.(openCount), [openCount, onAttention]);
   if (!recalls) return null;
   const open = recalls.filter((r) => !r.dismissed);
   const done = recalls.filter((r) => r.dismissed);
@@ -92,14 +103,16 @@ export function RecallsCard({ vehicleId, car }: { vehicleId: string; car: string
 export function RecordsCard({ vehicleId }: { vehicleId: string }) {
   const [dyno, setDyno] = useState<DynoResultRow[]>([]);
   const [laps, setLaps] = useState<TrackLapRow[]>([]);
-  useEffect(() => {
-    let alive = true;
-    void proofService.dynoResults(vehicleId).then((r) => alive && r.ok && setDyno(r.data));
-    void proofService.laps(vehicleId).then((r) => alive && r.ok && setLaps(r.data));
-    return () => {
-      alive = false;
-    };
-  }, [vehicleId]);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void proofService.dynoResults(vehicleId).then((r) => alive && r.ok && setDyno(r.data));
+      void proofService.laps(vehicleId).then((r) => alive && r.ok && setLaps(r.data));
+      return () => {
+        alive = false;
+      };
+    }, [vehicleId]),
+  );
   const latest = dyno[0];
   const best = laps.length ? laps.reduce((a, b) => (b.lap_ms < a.lap_ms ? b : a)) : null;
   return (

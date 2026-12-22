@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CategoryGrid } from "@/components/build/BuildBits";
+import { CategoryGrid, CategoryIcon, categoryLabel } from "@/components/build/BuildBits";
 import { Button } from "@/components/buttons/Button";
 import { Chip } from "@/components/buttons/Chip";
+import { Disclosure } from "@/components/Disclosure";
 import { InlineError } from "@/components/feedback/Inline";
 import { DateField } from "@/components/forms/PickerFields";
 import { SelectField } from "@/components/forms/SelectField";
@@ -13,6 +14,7 @@ import { prankPartLine } from "@/domain/easterEggs";
 import { TorqNote } from "@/components/mascot/TorqNote";
 import { Text } from "@/components/Text";
 import type { ErrorKey } from "@/domain/copy/errors";
+import { localToday } from "@/domain/when";
 import { CURRENCIES, minorDigits, type Currency } from "@/domain/money";
 import { SPEC_UNITS, type SpecDeltas, type SpecField } from "@/domain/specs";
 import { kindNoun, kindSpecFields, type VehicleKind } from "@/domain/vehicleKind";
@@ -31,6 +33,7 @@ import { COMPLIANCE_LABELS, complianceChoices } from "@/domain/record";
 import type { Compliance, ModRow } from "@/services/supabase/database.types";
 import { color, layout, radius, space } from "@/theme/tokens";
 import { themed } from "@/theme/themed";
+import { a11yHidden } from "@/utils/a11y";
 
 export type ModFields = Record<
   | "name"
@@ -59,6 +62,17 @@ export interface PendingPhoto {
 
 /** register-photo keeps up to 4 receipts per item (D-61) */
 const MAX_RECEIPTS = 4;
+
+/** What sits under "More details" (D-80). */
+const MORE_FIELDS = [
+  "brand",
+  "part_number",
+  "installed_odometer",
+  "installed_by",
+  "compliance",
+  "carb_eo",
+  "notes",
+] as const satisfies readonly (keyof ModFields)[];
 
 const DELTA_LABELS: Record<SpecField, string> = {
   hp: "Power",
@@ -103,8 +117,8 @@ export function deltasFromMod(m: ModRow | null | undefined): DeltaInputs {
 }
 
 /**
- * Add/Edit Mod in the spec's exact field order: name; category icon grid; brand and part number; cost;
- * status; photos; spec deltas; notes. Full-width Save pinned to the bottom, above the keyboard and
+ * Add/Edit Mod, quick things first (D-80): name; category (picked from the name when it's a known mod); status and
+ * date; cost; photos and receipt. The rest folds under "More details". Full-width Save pinned to the bottom, above the keyboard and
  * the home indicator. Input is never cleared on a failed save.
  */
 export function ModFormView({
@@ -143,6 +157,11 @@ export function ModFormView({
   const set = (k: keyof ModFields) => (v: string) => onFieldsChange({ ...fields, [k]: v });
   const prank = prankPartLine(fields.name);
   const [autoCat, setAutoCat] = useState(false);
+  // null: not touched yet, so the fold follows whether there's anything in it
+  const [more, setMore] = useState<boolean | null>(null);
+  const moreFilled =
+    MORE_FIELDS.some((k) => fields[k].trim() !== "") || Object.values(deltas).some((d) => Boolean(d?.delta.trim()));
+  const moreOpen = more ?? moreFilled;
   const setDelta = (f: SpecField, p: Partial<{ delta: string; unit: string }>) =>
     onDeltasChange({
       ...deltas,
@@ -157,6 +176,9 @@ export function ModFormView({
       ...(d.ok ? {} : Object.fromEntries(Object.entries(d.errors).map(([k, v]) => [`delta_${k}`, v]))),
     };
     setErrors(errs);
+    // never leave a marked field folded away
+    if (Object.keys(errs).some((k) => k.startsWith("delta_") || (MORE_FIELDS as readonly string[]).includes(k)))
+      setMore(true);
     if (!parsed.success || !d.ok) return;
     onSubmit(parsed.data, d.value);
   };
@@ -198,66 +220,33 @@ export function ModFormView({
         {/* easter egg: garage pranks ("blinker fluid") get a word from Torq; saving still works */}
         {prank ? <TorqNote text={prank} /> : null}
         {/* 2. category icon grid */}
-        <CategoryGrid
-          value={(fields.category || null) as ModCategoryId | null}
-          onChange={(c) => {
-            setAutoCat(false);
-            set("category")(c);
-          }}
-          error={errors.category}
-          kind={kind}
-        />
         {autoCat && fields.category ? (
-          <Text variant="caption" muted>
-            Picked from the mod name. Tap another category to change it.
-          </Text>
-        ) : null}
-        {/* 3. brand and part number */}
-        <View style={styles.row}>
-          <View style={{ flex: 1 }}>
-            <SelectField
-              label="Brand"
-              value={fields.brand}
-              options={brandOptions((fields.category || null) as ModCategoryId | null, kind)}
-              onChange={(v) => set("brand")(v.slice(0, 80))}
-              placeholder="Optional"
-              searchPlaceholder="Search brands, or type your own"
-              error={errors.brand}
+          <View style={styles.picked}>
+            <View {...a11yHidden}>
+              <CategoryIcon id={fields.category as ModCategoryId} />
+            </View>
+            <Text variant="bodyStrong" style={{ flex: 1 }}>
+              {categoryLabel(fields.category)}
+            </Text>
+            <Button
+              title="Change"
+              variant="secondary"
+              accessibilityLabel={`Category: ${categoryLabel(fields.category)}, picked from the name. Change`}
+              onPress={() => setAutoCat(false)}
             />
           </View>
-          <View style={{ flex: 1 }}>
-            <TextField
-              label="Part number"
-              value={fields.part_number}
-              onChangeText={set("part_number")}
-              maxLength={80}
-              autoCapitalize="characters"
-              error={errors.part_number}
-            />
-          </View>
-        </View>
-        {/* 4. cost */}
-        <View style={{ gap: space.xs }}>
-          <TextField
-            label={`Cost (${fields.currency})`}
-            value={fields.cost}
-            onChangeText={set("cost")}
-            keyboardType="decimal-pad"
-            hint="Optional. Private unless you choose to share costs."
-            error={errors.cost}
+        ) : (
+          <CategoryGrid
+            value={(fields.category || null) as ModCategoryId | null}
+            onChange={(c) => {
+              setAutoCat(false);
+              set("category")(c);
+            }}
+            error={errors.category}
+            kind={kind}
           />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chips}
-            accessibilityLabel="Currency"
-          >
-            {CURRENCIES.map((c) => (
-              <Chip key={c} label={c} selected={fields.currency === c} onPress={() => set("currency")(c)} />
-            ))}
-          </ScrollView>
-        </View>
-        {/* 5. status (+ install date) */}
+        )}
+        {/* 3. status (+ install date) */}
         <View style={{ gap: space.xs }}>
           <Text variant="label">
             Status
@@ -288,33 +277,22 @@ export function ModFormView({
             hint="Optional"
             error={errors.installed_on}
           />
-          <TextField
-            label="Mileage when fitted (optional)"
-            value={fields.installed_odometer}
-            onChangeText={set("installed_odometer")}
-            keyboardType="number-pad"
-            maxLength={9}
-            hint={`Goes on your Build Record, so a buyer sees when in the ${kindNoun(kind)}'s life it went on.`}
-            error={errors.installed_odometer}
-          />
-          <TextField
-            label="Fitted by (optional)"
-            value={fields.installed_by}
-            onChangeText={set("installed_by")}
-            maxLength={80}
-            placeholder="Self, or the shop's name"
-            hint="Private. Goes on your insurance mod list."
-            error={errors.installed_by}
-          />
-          <EmissionsStatus
-            category={(fields.category || null) as ModCategoryId | null}
-            compliance={fields.compliance}
-            carbEo={fields.carb_eo}
-            onChange={(compliance, carb_eo) => onFieldsChange({ ...fields, compliance, carb_eo })}
-            error={errors.carb_eo}
-          />
+          {!fields.installed_on && fields.status === "complete" ? (
+            <View style={styles.chips}>
+              <Chip action label="Fitted today" onPress={() => set("installed_on")(localToday())} />
+            </View>
+          ) : null}
         </View>
-        {/* 6. photos */}
+        {/* 4. cost */}
+        <TextField
+          label={`Cost (${fields.currency})`}
+          value={fields.cost}
+          onChangeText={set("cost")}
+          keyboardType="decimal-pad"
+          hint="Optional. Private unless you choose to share costs."
+          error={errors.cost}
+        />
+        {/* 5. photos and the receipt */}
         <View style={{ gap: space.xs }}>
           <Text variant="label">Photos</Text>
           {photos && onPhotosChange ? (
@@ -419,51 +397,121 @@ export function ModFormView({
             )}
           </View>
         ) : null}
-        {/* 7. spec deltas */}
-        <View style={styles.section}>
-          <Text variant="label">Spec changes (optional)</Text>
-          <Text variant="caption" muted>
-            What this mod changed, by your own numbers. Use minus for less (e.g. -15 lb). Counted only once the mod is
-            Complete.
-          </Text>
-          {(kindSpecFields(kind) as readonly SpecField[]).map((f) => (
-            <View key={f} style={styles.deltaRow}>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label={DELTA_LABELS[f]}
-                  value={deltas[f]?.delta ?? ""}
-                  onChangeText={(t) => setDelta(f, { delta: t })}
-                  keyboardType="numbers-and-punctuation"
-                  error={errors[`delta_${f}`]}
-                />
-              </View>
-              <View
-                style={[styles.chips, { paddingTop: space.lg }]}
-                accessibilityRole="radiogroup"
-                accessibilityLabel={`${DELTA_LABELS[f]} unit`}
-              >
-                {SPEC_UNITS[f].map((u) => (
-                  <Chip
-                    key={u}
-                    label={u}
-                    selected={(deltas[f]?.unit ?? SPEC_UNITS[f][0]) === u}
-                    onPress={() => setDelta(f, { unit: u })}
-                  />
-                ))}
-              </View>
+        {/* everything else waits here (D-80), open whenever something in it is filled in or needs fixing */}
+        <Disclosure
+          title="More details"
+          detail="Brand, part number, mileage, who fitted it, power gains and notes. Buyers weigh these."
+          open={moreOpen}
+          onToggle={setMore}
+        >
+          {/* brand and part number */}
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <SelectField
+                label="Brand"
+                value={fields.brand}
+                options={brandOptions((fields.category || null) as ModCategoryId | null, kind)}
+                onChange={(v) => set("brand")(v.slice(0, 80))}
+                placeholder="Optional"
+                searchPlaceholder="Search brands, or type your own"
+                error={errors.brand}
+              />
             </View>
-          ))}
-        </View>
-        {/* 8. notes */}
-        <TextField
-          label="Notes"
-          value={fields.notes}
-          onChangeText={set("notes")}
-          maxLength={4000}
-          multiline
-          hint="Optional"
-          error={errors.notes}
-        />
+            <View style={{ flex: 1 }}>
+              <TextField
+                label="Part number"
+                value={fields.part_number}
+                onChangeText={set("part_number")}
+                maxLength={80}
+                autoCapitalize="characters"
+                error={errors.part_number}
+              />
+            </View>
+          </View>
+          <TextField
+            label="Mileage when fitted (optional)"
+            value={fields.installed_odometer}
+            onChangeText={set("installed_odometer")}
+            keyboardType="number-pad"
+            maxLength={9}
+            hint={`Goes on your Build Record, so a buyer sees when in the ${kindNoun(kind)}'s life it went on.`}
+            error={errors.installed_odometer}
+          />
+          <TextField
+            label="Fitted by (optional)"
+            value={fields.installed_by}
+            onChangeText={set("installed_by")}
+            maxLength={80}
+            placeholder="Self, or the shop's name"
+            hint="Private. Goes on your insurance mod list."
+            error={errors.installed_by}
+          />
+          <EmissionsStatus
+            category={(fields.category || null) as ModCategoryId | null}
+            compliance={fields.compliance}
+            carbEo={fields.carb_eo}
+            onChange={(compliance, carb_eo) => onFieldsChange({ ...fields, compliance, carb_eo })}
+            error={errors.carb_eo}
+          />
+          <View style={{ gap: space.xs }}>
+            <Text variant="label">Currency</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chips}
+              accessibilityLabel="Currency"
+            >
+              {CURRENCIES.map((c) => (
+                <Chip key={c} label={c} selected={fields.currency === c} onPress={() => set("currency")(c)} />
+              ))}
+            </ScrollView>
+          </View>
+          {/* spec deltas */}
+          <View style={styles.section}>
+            <Text variant="label">Spec changes (optional)</Text>
+            <Text variant="caption" muted>
+              What this mod changed, by your own numbers. Use minus for less (e.g. -15 lb). Counted only once the mod is
+              Complete.
+            </Text>
+            {(kindSpecFields(kind) as readonly SpecField[]).map((f) => (
+              <View key={f} style={styles.deltaRow}>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label={DELTA_LABELS[f]}
+                    value={deltas[f]?.delta ?? ""}
+                    onChangeText={(t) => setDelta(f, { delta: t })}
+                    keyboardType="numbers-and-punctuation"
+                    error={errors[`delta_${f}`]}
+                  />
+                </View>
+                <View
+                  style={[styles.chips, { paddingTop: space.lg }]}
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel={`${DELTA_LABELS[f]} unit`}
+                >
+                  {SPEC_UNITS[f].map((u) => (
+                    <Chip
+                      key={u}
+                      label={u}
+                      selected={(deltas[f]?.unit ?? SPEC_UNITS[f][0]) === u}
+                      onPress={() => setDelta(f, { unit: u })}
+                    />
+                  ))}
+                </View>
+              </View>
+            ))}
+          </View>
+          {/* notes */}
+          <TextField
+            label="Notes"
+            value={fields.notes}
+            onChangeText={set("notes")}
+            maxLength={4000}
+            multiline
+            hint="Optional"
+            error={errors.notes}
+          />
+        </Disclosure>
         {error ? <InlineError kind={error} /> : null}
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + space.sm }]}>
@@ -538,6 +586,14 @@ const styles = themed(() =>
       alignSelf: "center",
     },
     row: { flexDirection: "row", gap: space.sm },
+    picked: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.md,
+      padding: space.sm,
+      borderRadius: radius.md,
+      backgroundColor: color.surface,
+    },
     chips: { flexDirection: "row", gap: space.sm, flexWrap: "wrap" },
     thumbs: { flexDirection: "row", gap: space.sm, flexWrap: "wrap" },
     thumb: { width: 96, height: 72, borderRadius: radius.sm, backgroundColor: color.surface },

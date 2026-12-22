@@ -68,8 +68,11 @@ export function FirstBuildChecklist({ cars }: { cars: readonly VehicleCard[] }) 
     analytics.track("first_build_step_opened", { step: s.id });
     if (s.id === "car" || !carId) return router.push("/garage/new");
     if (s.id === "mod") return router.push(`/garage/${carId}/mods/new`);
-    // the record's "Next up" card points at the exact entry missing paperwork; the buyer's link lives there too
-    router.push({ pathname: "/garage/[vehicleId]/record", params: { vehicleId: carId } });
+    // the record's "Next up" card points at the exact entry missing paperwork; the buyer's link is on its Sell tab
+    router.push({
+      pathname: "/garage/[vehicleId]/record",
+      params: s.id === "share" ? { vehicleId: carId, tab: "sell" } : { vehicleId: carId },
+    });
   };
 
   return (

@@ -8,8 +8,9 @@ import { Card } from "@/components/cards/Card";
 import { InlineError, InlineNotice } from "@/components/feedback/Inline";
 import { ErrorState, LoadingState } from "@/components/feedback/States";
 import { Appear, Pop, SplitFlap, Stamp } from "@/components/motion/Motion";
+import { Disclosure } from "@/components/Disclosure";
+import { PageTabs, TabPanel } from "@/components/navigation/PageTabs";
 import { Screen } from "@/components/Screen";
-import { SectionHeader } from "@/components/SectionHeader";
 import { Text } from "@/components/Text";
 import { shareUrl } from "@/domain/deepLinks";
 import {
@@ -48,13 +49,23 @@ type Data = {
 
 /**
  * The Build Record (D-64): the car's finished mods, service log and dyno results, with what each one rests on, every
- * edit and removal, and shop confirmations. From here the owner shares it with a buyer, pastes it into a listing,
- * and hands it over when the car is sold.
+ * edit and removal, and shop confirmations. "Sell it" (D-80) is where the owner shares it with a buyer, pastes it into
+ * a listing, and hands it over when the car is sold.
  */
 export default function BuildRecordScreen() {
-  const { vehicleId, received } = useLocalSearchParams<{ vehicleId: string; received?: string }>();
+  const {
+    vehicleId,
+    received,
+    tab: startTab,
+  } = useLocalSearchParams<{
+    vehicleId: string;
+    received?: string;
+    tab?: string;
+  }>();
   const id = String(vehicleId);
   const [data, setData] = useState<Data | null>(null);
+  const [tab, setTab] = useState<"entries" | "sell">(startTab === "sell" ? "sell" : "entries");
+  const [legend, setLegend] = useState(false);
   const [error, setError] = useState<MappedError | null>(null);
 
   const load = useCallback(() => {
@@ -142,7 +153,47 @@ export default function BuildRecordScreen() {
           body="You handed this record to the buyer. This is your read-only copy of what was logged until the sale."
         />
       ) : (
-        <>
+        <PageTabs
+          label="Build Record sections"
+          tabs={[
+            { id: "entries", label: "Entries" },
+            { id: "sell", label: "Sell it" },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
+      )}
+      <TabPanel active={sold || tab === "entries"}>
+        <Disclosure
+          title="How to read it"
+          detail="What the marks and flags on each entry mean"
+          open={legend}
+          onToggle={setLegend}
+        >
+          <RecordLegend />
+        </Disclosure>
+        {rec.entries.length === 0 ? (
+          <Text muted>
+            Nothing on the record yet. Finished mods, the service log and dyno results show here, with their paperwork.
+          </Text>
+        ) : null}
+        {rec.entries.map((e, i) => (
+          <RecordEntryCard
+            key={`${e.type}:${e.id}`}
+            e={e}
+            index={i}
+            backwards={back}
+            onPress={() =>
+              router.push({
+                pathname: "/garage/[vehicleId]/record/[entryType]/[entryId]",
+                params: { vehicleId: id, entryType: e.type, entryId: e.id },
+              })
+            }
+          />
+        ))}
+      </TabPanel>
+      {sold ? null : (
+        <TabPanel active={tab === "sell"}>
           {/* one lime action per screen: the buyer's link leads only when nothing needs paperwork first */}
           <BuyerLink
             vehicleId={id}
@@ -155,30 +206,8 @@ export default function BuildRecordScreen() {
           <BuyerBrief rec={rec} side="seller" />
           <ListingSheet record={rec} token={data.link?.token ?? null} />
           <Transfer vehicleId={id} kind={rec.car.kind ?? null} openUntil={data.transfer} onChange={load} />
-        </>
+        </TabPanel>
       )}
-
-      <RecordLegend />
-      <SectionHeader>Entries</SectionHeader>
-      {rec.entries.length === 0 ? (
-        <Text muted>
-          Nothing on the record yet. Finished mods, the service log and dyno results show here, with their paperwork.
-        </Text>
-      ) : null}
-      {rec.entries.map((e, i) => (
-        <RecordEntryCard
-          key={`${e.type}:${e.id}`}
-          e={e}
-          index={i}
-          backwards={back}
-          onPress={() =>
-            router.push({
-              pathname: "/garage/[vehicleId]/record/[entryType]/[entryId]",
-              params: { vehicleId: id, entryType: e.type, entryId: e.id },
-            })
-          }
-        />
-      ))}
     </Screen>
   );
 }

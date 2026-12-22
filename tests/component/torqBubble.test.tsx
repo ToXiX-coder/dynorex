@@ -51,6 +51,14 @@ describe("Ask Torq bubble", () => {
       expect([p, showTorqBubble(p)]).toEqual([p, false]);
   });
 
+  it("stays off your vehicle's own page, which has an Ask Torq button", () => {
+    const v = "/garage/d0000000-0000-4000-8000-000000000101";
+    expect(showTorqBubble(v)).toBe(false);
+    expect(showTorqBubble(`${v}/runs`)).toBe(true);
+    // the maintenance log opens a form, so it stays clear like the other forms
+    expect(showTorqBubble(`${v}/maintenance`)).toBe(false);
+  });
+
   it("tap: the needle redlines, bounces off the limiter, then the chat opens", async () => {
     mockReduced = false;
     mockPath = "/paddock";

@@ -48,13 +48,16 @@ const today = () => localToday();
  * owner. Due dates become reminders on this phone (9 am that day); the "Due" list works everywhere.
  */
 export default function Maintenance() {
-  const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
+  // `new=1` (from the + button) opens straight on the form
+  const { vehicleId, new: startNew } = useLocalSearchParams<{ vehicleId: string; new?: string }>();
   const id = String(vehicleId);
   const [vehicle, setVehicle] = useState<VehicleRow | null>(null);
   const [records, setRecords] = useState<MaintenanceRecord[] | null>(null);
   const [error, setError] = useState<MappedError | null>(null);
   // "new", a record to edit, or a due job being marked done (a new record for it, the old one stays as history)
-  const [editing, setEditing] = useState<MaintenanceRecord | "new" | { redo: MaintenanceRecord } | null>(null);
+  const [editing, setEditing] = useState<MaintenanceRecord | "new" | { redo: MaintenanceRecord } | null>(
+    startNew === "1" ? "new" : null,
+  );
   const scroll = useRef<ScrollView>(null);
 
   const load = useCallback(() => {
@@ -90,8 +93,8 @@ export default function Maintenance() {
           km
             ? ` This ${noun}'s odometer is in km, so reminders here go by date (mileage reminders use miles).`
             : odo !== null
-              ? ` Odometer on file: ${odo.toLocaleString()} mi (tap it on the ${noun}'s page to update it).`
-              : ` Add the odometer on the ${noun}'s page to track mileage reminders.`
+              ? ` Odometer on file: ${odo.toLocaleString()} mi (update it under Care on the ${noun}'s page).`
+              : ` Add the odometer under Care on the ${noun}'s page to track mileage reminders.`
         }`}
       </Text>
       {error ? <InlineError kind={error.key} onAction={load} /> : null}

@@ -65,7 +65,8 @@ const styles = themed(() =>
       paddingHorizontal: space.md,
       justifyContent: "center",
       borderRadius: radius.pill,
-      backgroundColor: color.surface,
+      // a step above cards, so chips inside one still look like something to tap
+      backgroundColor: color.surfaceRaised,
     },
     selected: { backgroundColor: color.text },
   }),

@@ -18,8 +18,11 @@ const SIZE = 58;
  * Screens where a floating button would sit on top of a form's Save button or a full-screen task (Torq's own
  * chat included: its message box sits there). The bubble shows everywhere else in the tabs.
  */
-const HIDE_ON = /\/(new|edit|post|club-new|record|driver|profile-edit|search|costs|torq)(\/|$)|\/mods\/new|\/settings/;
-export const showTorqBubble = (path: string) => !HIDE_ON.test(path);
+const HIDE_ON =
+  /\/(new|edit|post|club-new|record|driver|profile-edit|search|costs|maintenance|torq)(\/|$)|\/mods\/new|\/settings/;
+/** Your vehicle's page has its own Ask Torq button, and a second one floating there covered the page's cards (D-80). */
+const VEHICLE_PAGE = /^\/garage\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\/?$/i;
+export const showTorqBubble = (path: string) => !HIDE_ON.test(path) && !VEHICLE_PAGE.test(path);
 
 /**
  * Ask Torq, one tap away: a round tachometer floating above the Paddock tab in the bottom right. Tap it and the

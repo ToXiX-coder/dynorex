@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Card } from "@/components/cards/Card";
 import { AlertIcon, ChevronIcon } from "@/components/icons";
@@ -72,17 +72,32 @@ export function CardLinkHeader({ title, action }: { title: string; action: strin
 }
 
 /** "Maintenance" card on the vehicle page: the two most urgent jobs and a way into the log. */
-export function MaintenanceCard({ vehicleId, odometer }: { vehicleId: string; odometer: number | null }) {
+export function MaintenanceCard({
+  vehicleId,
+  odometer,
+  onAttention,
+}: {
+  vehicleId: string;
+  odometer: number | null;
+  /** told how many jobs are overdue or due soon */
+  onAttention?: (jobs: number) => void;
+}) {
   const [records, setRecords] = useState<MaintenanceRecord[] | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void maintenanceService.list(vehicleId).then((r) => alive && r.ok && setRecords(r.data));
-    return () => {
-      alive = false;
-    };
-  }, [vehicleId]);
+  // on every return to the page, so a job just logged stops showing as due
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void maintenanceService.list(vehicleId).then((r) => alive && r.ok && setRecords(r.data));
+      return () => {
+        alive = false;
+      };
+    }, [vehicleId]),
+  );
   const open = () => router.push(`/garage/${vehicleId}/maintenance`);
-  const jobs = records ? upcomingJobs(records, odometer).slice(0, 2) : [];
+  const all = records ? upcomingJobs(records, odometer) : [];
+  const jobs = all.slice(0, 2);
+  const needy = all.filter((j) => j.due.state !== "ok").length;
+  useEffect(() => onAttention?.(needy), [needy, onAttention]);
   const flagged = jobs.filter((j) => j.due.state !== "ok");
   return (
     <Card style={{ gap: space.sm }}>

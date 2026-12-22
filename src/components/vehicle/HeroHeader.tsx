@@ -92,6 +92,7 @@ export function HeroHeader({
   title,
   subtitle,
   stats = [],
+  statsNote,
   height = 300,
   honk,
   scrollY,
@@ -102,6 +103,8 @@ export function HeroHeader({
   title: string;
   subtitle?: string;
   stats?: HeroStat[];
+  /** a line under the numbers, for the estimate disclaimer when the spec card isn't on screen with them */
+  statsNote?: string;
   height?: number;
   /** Easter egg: tapping the picture honks and the car says this (domain/easterEggs honkLine). */
   honk?: (tap: number) => string;
@@ -223,6 +226,11 @@ export function HeroHeader({
             ))}
           </View>
         ) : null}
+        {stats.length && statsNote ? (
+          <Text variant="caption" muted>
+            {statsNote}
+          </Text>
+        ) : null}
       </View>
     </View>
   );
@@ -231,7 +239,7 @@ export function HeroHeader({
 const styles = themed(() =>
   StyleSheet.create({
     overlay: { marginTop: -40, paddingHorizontal: layout.screenGutter, gap: space.xxs },
-    stats: { flexDirection: "row", flexWrap: "wrap", columnGap: space.lg, rowGap: space.xs, marginTop: space.sm },
+    stats: { flexDirection: "row", flexWrap: "wrap", columnGap: space.md, rowGap: space.xs, marginTop: space.sm },
     stat: { gap: 0 },
     honk: { position: "absolute", top: space.md, left: layout.screenGutter },
   }),
@@ -251,7 +259,7 @@ function HeroStatView({ stat }: { stat: HeroStat }) {
       }
     >
       <View style={{ flexDirection: "row", alignItems: "baseline" }}>
-        <Text style={[type.impact, { fontSize: 30, lineHeight: 34 }]}>
+        <Text style={[type.impact, { fontSize: 25, lineHeight: 30 }]}>
           {stat.low === stat.high
             ? low.toFixed(stat.decimals)
             : `${low.toFixed(stat.decimals)}–${high.toFixed(stat.decimals)}`}

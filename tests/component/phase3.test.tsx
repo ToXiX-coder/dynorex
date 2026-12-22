@@ -173,8 +173,23 @@ describe("Vehicle Detail", () => {
     mockBuild.listMods.mockResolvedValue(ok([]));
     await withAuth(<VehicleDetailScreen />);
     expect(await screen.findByText("Add your first mod to start your build story")).toBeTruthy();
-    expect(screen.getByText(SPEC_DISCLAIMER)).toBeTruthy();
     expect(screen.getByText("Weekend car")).toBeTruthy();
+    // the spec card, with its disclaimer, is one tap away (D-80)
+    await fireEvent.press(screen.getByRole("tab", { name: "Specs" }));
+    expect(screen.getByText(SPEC_DISCLAIMER)).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Specs", selected: true })).toBeTruthy();
+  });
+
+  it("keeps the disclaimer beside the headline estimates, whichever tab is open", async () => {
+    mockParams = { vehicleId: "v1" };
+    mockBuild.getVehicle.mockResolvedValue(ok(vehicle));
+    mockBuild.specEstimate.mockResolvedValue(ok({ ...unknownEstimate, hp: 285, hp_status: "estimate" }));
+    mockBuild.listMods.mockResolvedValue(ok([mod]));
+    await withAuth(<VehicleDetailScreen />);
+    expect(await screen.findByLabelText(/^Power: about/)).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Mods", selected: true })).toBeTruthy();
+    expect(screen.getByText(SPEC_DISCLAIMER)).toBeTruthy();
+    expect(screen.getByText("Sample coilovers")).toBeTruthy();
   });
 
   it("shows 'Build not found' for a vehicle that isn't yours or doesn't exist", async () => {
@@ -207,17 +222,20 @@ describe("Mod form", () => {
     );
   }
 
-  it("puts the fields in the spec's exact order", async () => {
+  it("puts the quick fields first and the rest under More details (D-80)", async () => {
     await render(<Harness onSubmit={() => {}} />);
+    expect(screen.queryByText("Part number")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "More details" }));
     const text = JSON.stringify(screen.toJSON());
     const order = [
       "Name",
       "Category",
+      "Status",
+      "Cost (USD)",
+      "Photos",
+      "More details",
       "Brand",
       "Part number",
-      "Cost (USD)",
-      "Status",
-      "Photos",
       "Spec changes (optional)",
       "Notes",
     ];
@@ -238,9 +256,18 @@ describe("Mod form", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Name: not chosen" }));
     await fireEvent.changeText(screen.getByLabelText("Search name"), "Sample intake");
     await fireEvent.press(screen.getByRole("button", { name: "Use Sample intake" }));
+    // "intake" is known, so the category is picked already; Change opens the full grid
+    await fireEvent.press(screen.getByRole("button", { name: /^Category: Engine, picked from the name/ }));
     await fireEvent.press(screen.getByRole("radio", { name: "Engine" }));
     await fireEvent.changeText(screen.getByLabelText("Cost (USD)"), "249.99");
     await fireEvent.press(screen.getByRole("checkbox", { name: "Complete" }));
+    await fireEvent.press(screen.getByRole("button", { name: "More details" }));
+    // a bad value can't hide in a folded section: saving opens it again
+    await fireEvent.changeText(screen.getByLabelText("Power"), "abc");
+    await fireEvent.press(screen.getByRole("button", { name: "More details" }));
+    expect(screen.queryByLabelText("Power")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Save mod" }));
+    expect(onSubmit).not.toHaveBeenCalled();
     await fireEvent.changeText(screen.getByLabelText("Power"), "8");
     await fireEvent.press(screen.getByRole("button", { name: "Save mod" }));
     expect(onSubmit).toHaveBeenCalledWith(
@@ -263,6 +290,7 @@ describe("Mod form", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Name: not chosen" }));
     await fireEvent.changeText(screen.getByLabelText("Search name"), "downp");
     await fireEvent.press(screen.getByRole("button", { name: "Downpipe, Exhaust" }));
+    await fireEvent.press(screen.getByRole("button", { name: "More details" }));
     await fireEvent.press(screen.getByRole("button", { name: "Brand: not chosen" }));
     await fireEvent.press(screen.getByRole("button", { name: "Invidia" }));
     await fireEvent.press(screen.getByRole("button", { name: "Save mod" }));

@@ -9,6 +9,7 @@ import { ebikeHeroStats, HeroHeader, heroStatsFrom } from "@/components/vehicle/
 import { emotoCurrent, kindDetail, kindOf, usesNhtsa } from "@/domain/vehicleKind";
 import { PowerGauge } from "@/components/vehicle/PowerGauge";
 import { isStock } from "@/domain/specRange";
+import { SPEC_DISCLAIMER } from "@/domain/specs";
 import { VehicleArt } from "@/components/vehicle/VehicleArt";
 import { Button } from "@/components/buttons/Button";
 import { ToolButton, ToolRow } from "@/components/buttons/ToolButton";
@@ -18,6 +19,7 @@ import { ConfirmModal, InlineError } from "@/components/feedback/Inline";
 import { LastUpdated } from "@/components/feedback/OfflineBanner";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback/States";
 import { TextField } from "@/components/forms/TextField";
+import { PageTabs, TabPanel, type PageTab } from "@/components/navigation/PageTabs";
 import { SectionHeader } from "@/components/SectionHeader";
 import { Text } from "@/components/Text";
 import { haptic } from "@/services/haptics";
@@ -44,6 +46,8 @@ import { color, layout, space, touch } from "@/theme/tokens";
 import { withPress } from "@/theme/press";
 import { themed } from "@/theme/themed";
 
+type VehicleTab = "mods" | "specs" | "care" | "share";
+
 interface Detail {
   vehicle: VehicleRow | null;
   estimate: SpecEstimateRow | null;
@@ -62,7 +66,7 @@ async function loadDetail(id: string) {
   return { ok: true as const, data: { vehicle: v.data, estimate: e.data, mods: m.data } satisfies Detail };
 }
 
-/** Vehicle Detail: hero, specs (with the disclaimer), newest-first timeline, links to costs and editing. */
+/** Vehicle Detail: hero, main actions and the Build Record, then tabs (D-80): mods, specs, care, sharing. */
 export default function VehicleDetail() {
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
   const flags = useFlags();
@@ -72,6 +76,14 @@ export default function VehicleDetail() {
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [tab, setTab] = useState<VehicleTab>("mods");
+  const [seen, setSeen] = useState<Partial<Record<VehicleTab, true>>>({});
+  const [jobsDue, setJobsDue] = useState(0);
+  const [recallsOpen, setRecallsOpen] = useState(0);
+  const openTab = (t: VehicleTab) => {
+    setSeen((x) => ({ ...x, [t]: true }));
+    setTab(t);
+  };
   // drives the hero's parallax (on the native thread where there is one)
   const [scrollY] = useState(() => new Animated.Value(0));
 
@@ -110,6 +122,13 @@ export default function VehicleDetail() {
   // D-74: an e-moto shows what its latest controller or battery mod set
   const current = kind === "ebike" ? { ...v, ...emotoCurrent(mods) } : v;
 
+  const tabs: PageTab<VehicleTab>[] = [
+    { id: "mods", label: "Mods" },
+    { id: "specs", label: "Specs" },
+    { id: "care", label: "Care", alerts: sold ? 0 : jobsDue + recallsOpen },
+    { id: "share", label: "Share" },
+  ];
+
   return (
     <Animated.ScrollView
       showsVerticalScrollIndicator={false}
@@ -138,11 +157,14 @@ export default function VehicleDetail() {
             />
           )
         }
-        // the mileage has its own row below (where it's updated), except on a sold car's read-only copy
-        kicker={`${sold ? "Sold" : v.visibility === "public" ? "Public" : "Private"}${sold && v.odometer !== null ? ` · ${Number(v.odometer).toLocaleString()} ${v.odometer_unit}` : ""}${odoBadge ? ` · ${odoBadge}` : ""}`}
+        // the mileage is updated on the Care tab
+        kicker={`${sold ? "Sold" : v.visibility === "public" ? "Public" : "Private"}${v.odometer !== null ? ` · ${Number(v.odometer).toLocaleString()} ${v.odometer_unit}` : ""}${odoBadge ? ` · ${odoBadge}` : ""}`}
         title={v.nickname || `${v.make} ${v.model}`}
         subtitle={[`${name}${v.trim_level ? ` ${v.trim_level}` : ""}`, kindDetail(current)].filter(Boolean).join(" · ")}
+        height={250}
         stats={kind === "ebike" ? ebikeHeroStats(current) : heroStatsFrom(data!.estimate)}
+        // D-02: always beside estimates; an e-moto's numbers are the owner's own, not estimates
+        statsNote={kind === "ebike" ? undefined : SPEC_DISCLAIMER}
         honk={(tap) => honkLine(v.make, v.model, v.year, tap)}
         scrollY={scrollY}
       />
@@ -155,14 +177,6 @@ export default function VehicleDetail() {
             <Text>{`Sold through a transfer. Your record of this car is read-only; the buyer has their own copy.`}</Text>
           </Card>
         ) : null}
-        {sold ? null : (
-          <MileageRow
-            vehicleId={id}
-            odometer={v.odometer === null ? null : Number(v.odometer)}
-            unit={v.odometer_unit}
-            onSaved={refresh}
-          />
-        )}
         {/* one main action; the rest wait in a quiet toolbar. A sold car's record is read-only, so no Add mod */}
         {sold ? null : <Button title="Add mod" fullWidth onPress={() => router.push(`/garage/${id}/mods/new`)} />}
         <ToolRow>
@@ -194,85 +208,107 @@ export default function VehicleDetail() {
         {/* the record is what a buyer weighs, so it sits right under the actions (D-68) */}
         <BuildRecordCard vehicleId={id} />
 
-        <SectionHeader>Specs</SectionHeader>
-        {kind === "ebike" ? (
-          <EbikeSpecCard bike={current} estimate={data!.estimate} />
-        ) : (
-          <>
-            {data!.estimate?.hp_status === "estimate" && data!.estimate.hp != null ? (
-              <PowerGauge
-                hp={Number(data!.estimate.hp)}
-                stockHp={v.baseline_hp ? Number(v.baseline_hp) : null}
-                stock={isStock(data!.estimate)}
+        {/* D-80: four tabs, so the mods are one glance away instead of five screens down */}
+        <PageTabs label="Vehicle sections" tabs={tabs} value={tab} onChange={openTab} />
+        <TabPanel active={tab === "mods"}>
+          {mods.length === 0 ? (
+            sold ? (
+              <Text muted>No mods were logged before the sale.</Text>
+            ) : (
+              <EmptyState
+                expression="wrenching"
+                message="Add your first mod to start your build story"
+                action={{ title: "Add mod", onPress: () => router.push(`/garage/${id}/mods/new`) }}
               />
-            ) : null}
-            <SpecCard estimate={data!.estimate} />
-          </>
-        )}
-        {v.baseline_lookup_label ? (
-          <Text variant="caption" muted>
-            {`Stock numbers: factory specs for the ${v.baseline_lookup_label}${v.baseline_looked_up.length < 4 ? " (where you left them blank)" : ""}. Your car may differ: edit the vehicle to use your own.`}
-          </Text>
-        ) : null}
-        {/* NHTSA recalls and 0-60 runs cover cars and motorcycles, not e-bikes (D-71) */}
-        {usesNhtsa(kind) ? <RecallsCard vehicleId={id} car={name} /> : null}
-        <PerfCard vehicleId={id} kind={kind} />
-        <RecordsCard vehicleId={id} />
-        {/* each kind has its own job list in the log (D-72: chain lube, valve checks, battery care...) */}
-        <MaintenanceCard
-          vehicleId={id}
-          odometer={v.odometer !== null && v.odometer_unit === "mi" ? Number(v.odometer) : null}
-        />
-        <SharingCard
-          vehicleId={id}
-          isPublic={v.visibility === "public"}
-          title={v.nickname || name}
-          onChanged={refresh}
-        />
-        <PlusInsights vehicleId={id} isPublic={v.visibility === "public"} refreshKey={data} />
-
-        <OwnerGallery
-          vehicleId={id}
-          isPublic={v.visibility === "public"}
-          heroPath={v.hero_path}
-          onCoverChanged={() => void refresh()}
-        />
-
-        <SectionHeader>Build timeline</SectionHeader>
-        {mods.length === 0 ? (
-          sold ? (
-            <Text muted>No mods were logged before the sale.</Text>
+            )
           ) : (
-            <EmptyState
-              expression="wrenching"
-              message="Add your first mod to start your build story"
-              action={{ title: "Add mod", onPress: () => router.push(`/garage/${id}/mods/new`) }}
-            />
-          )
-        ) : (
-          <View style={{ gap: space.sm }}>
-            {mods.map((m) => (
-              <ModRowView key={m.id} m={m} vehicleId={id} />
-            ))}
-            {canLoadMore ? (
-              <Button
-                title="Load more"
-                variant="secondary"
-                loading={loadingMore}
-                onPress={async () => {
-                  setLoadingMore(true);
-                  const next = page + 1;
-                  const r = await buildService.listMods(id, next);
-                  setLoadingMore(false);
-                  if (!r.ok) return;
-                  setMore((x) => [...x, ...r.data]);
-                  setPage(next);
-                  if (r.data.length < PAGE_SIZE) setHasMore(false);
-                }}
-              />
+            <View style={{ gap: space.sm }}>
+              {mods.map((m) => (
+                <ModRowView key={m.id} m={m} vehicleId={id} />
+              ))}
+              {canLoadMore ? (
+                <Button
+                  title="Load more"
+                  variant="secondary"
+                  loading={loadingMore}
+                  onPress={async () => {
+                    setLoadingMore(true);
+                    const next = page + 1;
+                    const r = await buildService.listMods(id, next);
+                    setLoadingMore(false);
+                    if (!r.ok) return;
+                    setMore((x) => [...x, ...r.data]);
+                    setPage(next);
+                    if (r.data.length < PAGE_SIZE) setHasMore(false);
+                  }}
+                />
+              ) : null}
+            </View>
+          )}
+        </TabPanel>
+        {/* the gauge sweeps when the tab is first opened, not while it's out of sight */}
+        {seen.specs ? (
+          <TabPanel active={tab === "specs"}>
+            {kind === "ebike" ? (
+              <EbikeSpecCard bike={current} estimate={data!.estimate} />
+            ) : (
+              <>
+                {data!.estimate?.hp_status === "estimate" && data!.estimate.hp != null ? (
+                  <PowerGauge
+                    hp={Number(data!.estimate.hp)}
+                    stockHp={v.baseline_hp ? Number(v.baseline_hp) : null}
+                    stock={isStock(data!.estimate)}
+                  />
+                ) : null}
+                <SpecCard estimate={data!.estimate} />
+              </>
+            )}
+            {v.baseline_lookup_label ? (
+              <Text variant="caption" muted>
+                {`Stock numbers: factory specs for the ${v.baseline_lookup_label}${v.baseline_looked_up.length < 4 ? " (where you left them blank)" : ""}. Your car may differ: edit the vehicle to use your own.`}
+              </Text>
             ) : null}
-          </View>
-        )}
+            <PerfCard vehicleId={id} kind={kind} />
+            <RecordsCard vehicleId={id} />
+          </TabPanel>
+        ) : null}
+        {/* always loaded: its overdue jobs and open recalls show as a count on the tab */}
+        <TabPanel active={tab === "care"}>
+          {sold ? null : (
+            <MileageRow
+              vehicleId={id}
+              odometer={v.odometer === null ? null : Number(v.odometer)}
+              unit={v.odometer_unit}
+              onSaved={refresh}
+            />
+          )}
+          {/* each kind has its own job list in the log (D-72: chain lube, valve checks, battery care...) */}
+          <MaintenanceCard
+            vehicleId={id}
+            odometer={v.odometer !== null && v.odometer_unit === "mi" ? Number(v.odometer) : null}
+            onAttention={setJobsDue}
+          />
+          {/* NHTSA recalls and 0-60 runs cover cars and motorcycles, not e-bikes (D-71) */}
+          {usesNhtsa(kind) ? <RecallsCard vehicleId={id} car={name} onAttention={setRecallsOpen} /> : null}
+        </TabPanel>
+        {seen.share ? (
+          <TabPanel active={tab === "share"}>
+            <SharingCard
+              vehicleId={id}
+              isPublic={v.visibility === "public"}
+              title={v.nickname || name}
+              onChanged={refresh}
+            />
+            <PlusInsights vehicleId={id} isPublic={v.visibility === "public"} refreshKey={data} />
+
+            <OwnerGallery
+              vehicleId={id}
+              isPublic={v.visibility === "public"}
+              heroPath={v.hero_path}
+              onCoverChanged={() => void refresh()}
+            />
+          </TabPanel>
+        ) : null}
       </View>
     </Animated.ScrollView>
   );
@@ -305,8 +341,8 @@ function SharingCard({
       <SectionHeader>Sharing</SectionHeader>
       <Text>{isPublic ? "Public: anyone with the link can see this build." : "Private: only you can see it."}</Text>
       <Text variant="caption" muted>
-        A public page shows the vehicle, build name, photos, specs estimate and mods (name, category, brand, status, date).
-        Never your VIN, odometer, costs, notes or location.
+        A public page shows the vehicle, build name, photos, specs estimate and mods (name, category, brand, status,
+        date). Never your VIN, odometer, costs, notes or location.
       </Text>
       {publish.error ? <InlineError kind={publish.error.key} /> : null}
       {isPublic ? (

@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Line, Path, Text as SvgText } from "react-native-svg";
 import { Card } from "@/components/cards/Card";
@@ -94,13 +94,15 @@ export function BestNumbers({ runs, kind = "car" }: { runs: readonly RunLike[]; 
 /** "Performance" card on your vehicle page: best numbers and the way into runs. */
 export function PerfCard({ vehicleId, kind = "car" }: { vehicleId: string; kind?: VehicleKind }) {
   const [runs, setRuns] = useState<PerfRunRow[] | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void perfService.list(vehicleId).then((r) => alive && r.ok && setRuns(r.data));
-    return () => {
-      alive = false;
-    };
-  }, [vehicleId]);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void perfService.list(vehicleId).then((r) => alive && r.ok && setRuns(r.data));
+      return () => {
+        alive = false;
+      };
+    }, [vehicleId]),
+  );
   const open = () => router.push(`/garage/${vehicleId}/runs`);
   return (
     <Card style={{ gap: space.sm }}>
