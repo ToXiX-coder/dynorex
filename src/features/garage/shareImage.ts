@@ -1,7 +1,6 @@
 import * as Sharing from "expo-sharing";
 import type { RefObject } from "react";
 import { Platform, type View } from "react-native";
-import { captureRef } from "react-native-view-shot";
 
 /**
  * Saves a drawn card as a PNG at 3x and hands it to the share sheet. Browsers can't hand an image to a share sheet
@@ -13,6 +12,8 @@ export async function shareCardImage(
   size: { width: number; height: number },
   title: string,
 ): Promise<string | null> {
+  // loaded on the first share: on the web it brings a 200 KB page-drawing library with it
+  const { captureRef } = await import("react-native-view-shot");
   const opts = { format: "png" as const, quality: 1, width: size.width * 3, height: size.height * 3 };
   if (Platform.OS === "web") return captureRef(ref, { ...opts, result: "data-uri" });
   const uri = await captureRef(ref, { ...opts, result: "tmpfile" });

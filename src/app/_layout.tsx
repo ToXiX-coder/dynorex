@@ -17,6 +17,9 @@ import { HOME, stackOptions } from "@/components/navigation/stackOptions";
 import { FONT, FONT_FILES } from "@/theme/fonts";
 import { Themed, ThemeProvider } from "@/theme/ThemeProvider";
 
+// Expo Router shows this instead of the app when a screen crashes or can't be downloaded.
+export { AppErrorBoundary as ErrorBoundary } from "@/components/feedback/AppErrorBoundary";
+
 startMonitoring();
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 

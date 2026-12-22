@@ -73,7 +73,9 @@ const config: ExpoConfig = {
     ? { url: `https://u.expo.dev/${EAS_PROJECT_ID}`, checkAutomatically: "ON_LOAD", fallbackToCacheTimeout: 0 }
     : { enabled: false },
   plugins: [
-    "expo-router",
+    // Web builds load each page's code when it opens, so a shared link (a buyer's /history page) doesn't download the
+    // whole app. iOS and Android are unaffected. pitch:export needs one file, so it sets DYNOREX_SINGLE_BUNDLE.
+    ["expo-router", { asyncRoutes: { web: process.env.DYNOREX_SINGLE_BUNDLE ? false : "production", default: false } }],
     "expo-status-bar",
     "expo-image",
     ["expo-font", { fonts: BRAND_FONTS }],

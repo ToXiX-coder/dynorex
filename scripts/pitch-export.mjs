@@ -19,6 +19,7 @@ const env = {
   EXPO_PUBLIC_SUPABASE_ANON_KEY: "",
   EXPO_PUBLIC_DEMO_MODE: "true",
   APP_ENV: "development",
+  DYNOREX_SINGLE_BUNDLE: "1", // the paths below are rewritten in one file (see app.config.ts)
 };
 // --clear: Metro caches transformed files with their inlined env values, so a cached build could still carry them
 execSync(`npx expo export --platform web --clear --output-dir "${out}"`, { stdio: "inherit", env });
@@ -30,14 +31,20 @@ const file = path.join(dir, entry);
 const BASE = '(globalThis.__DX_BASE||"/")+"';
 const js = fs
   .readFileSync(file, "utf8")
-  .split('uri:"/assets/').join(`uri:${BASE}assets/`)
-  .split('m.exports="/assets/').join(`m.exports=${BASE}assets/`)
-  .split(':"/_expo/static/').join(`:${BASE}expo/static/`);
+  .split('uri:"/assets/')
+  .join(`uri:${BASE}assets/`)
+  .split('m.exports="/assets/')
+  .join(`m.exports=${BASE}assets/`)
+  .split(':"/_expo/static/')
+  .join(`:${BASE}expo/static/`);
 const left = (js.match(/"\/assets\/|"\/_expo\//g) || []).length;
 if (left) throw new Error(`${left} absolute paths left in the bundle`);
 // a demo link is public once shared: refuse anything that looks like a key
-for (const bad of ["sk-ant", "service_role", "sk_live", "eyJhbGci"]) {
-  if (js.includes(bad)) throw new Error("Something that looks like a secret is in the bundle: " + bad);
+for (const f of fs.readdirSync(dir)) {
+  const code = fs.readFileSync(path.join(dir, f), "utf8");
+  for (const bad of ["sk-ant", "service_role", "sk_live", "eyJhbGci"]) {
+    if (code.includes(bad)) throw new Error(`Something that looks like a secret is in ${f}: ${bad}`);
+  }
 }
 fs.writeFileSync(file, js);
 

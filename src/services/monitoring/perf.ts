@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/react-native";
+import { reportTiming } from "./sentry";
 
 /**
  * Startup timing for the spec 15.1 targets, measured from when the JavaScript bundle starts:
@@ -18,10 +18,11 @@ const done = new Set<PerfMark>();
 export function mark(name: PerfMark): number | null {
   if (done.has(name)) return null;
   done.add(name);
-  const ms = Date.now() - jsStart;
+  const now = Date.now();
+  const ms = now - jsStart;
   if (__DEV__) console.log(`[perf] ${name} ${ms} ms`);
   try {
-    Sentry.startInactiveSpan({ name: `dynorex.${name}`, op: "app.perf", startTime: jsStart / 1000 }).end();
+    reportTiming(`dynorex.${name}`, jsStart, now);
   } catch {
     // monitoring must never break the app
   }

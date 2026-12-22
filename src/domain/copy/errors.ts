@@ -24,6 +24,12 @@ export const ERROR_COPY = {
     actions: ["Retry"],
     torq: "armsCrossed",
   },
+  pageLoadFailed: {
+    title: "This page didn't load",
+    body: "Check your connection and try again.",
+    actions: ["Retry"],
+    torq: "shrugging",
+  },
   wrongPassword: { title: "Wrong password", body: "Double-check your password and try again.", actions: ["Try Again"] },
   tooManyAttempts: { title: "Too many attempts", body: "Take a break and try again in 15 minutes.", actions: ["OK"] },
   sessionExpired: {
