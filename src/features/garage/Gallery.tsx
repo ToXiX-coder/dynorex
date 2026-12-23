@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { SignedImage } from "@/components/build/SignedImage";
 import { UploadList } from "@/components/build/UploadList";
 import { Button } from "@/components/buttons/Button";
-import { InlineError } from "@/components/feedback/Inline";
+import { ConfirmModal, InlineError } from "@/components/feedback/Inline";
 import { SectionHeader } from "@/components/SectionHeader";
 import { PublicImage } from "@/components/social/PublicImage";
 import { Text } from "@/components/Text";
@@ -37,6 +37,7 @@ export function OwnerGallery({
 }) {
   const [photos, setPhotos] = useState<VehiclePhotoRow[]>([]);
   const [error, setError] = useState<ErrorKey | null>(null);
+  const [removing, setRemoving] = useState<(typeof photos)[number] | null>(null);
   const [reload, setReload] = useState(0);
   const refresh = useCallback(() => setReload((n) => n + 1), []);
   const uploads = usePhotoUploads(refresh);
@@ -67,13 +68,7 @@ export function OwnerGallery({
               accessibilityRole="button"
               accessibilityLabel="Remove this photo"
               hitSlop={8}
-              onPress={async () => {
-                const r = await maintenanceService.removePhoto(p.id);
-                if (!r.ok) return;
-                refresh();
-                // removing the cover photo takes the cover with it
-                if (p.storage_path === heroPath) onCoverChanged?.();
-              }}
+              onPress={() => setRemoving(p)}
               style={styles.remove}
             >
               <Text style={{ color: color.text, fontWeight: "800" }}>×</Text>
@@ -107,6 +102,22 @@ export function OwnerGallery({
           </View>
         ))}
       </View>
+      <ConfirmModal
+        visible={removing !== null}
+        kind="deletePhoto"
+        onCancel={() => setRemoving(null)}
+        onConfirm={async () => {
+          const p = removing;
+          setRemoving(null);
+          if (!p) return;
+          setError(null);
+          const r = await maintenanceService.removePhoto(p.id);
+          if (!r.ok) return setError(r.error.key);
+          refresh();
+          // removing the cover photo takes the cover with it
+          if (p.storage_path === heroPath) onCoverChanged?.();
+        }}
+      />
       {photos.length < MAX ? (
         <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
           {(["library", "camera"] as const).map((src) => (

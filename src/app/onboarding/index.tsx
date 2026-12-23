@@ -1,11 +1,16 @@
 import { Redirect, router } from "expo-router";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { Button } from "@/components/buttons/Button";
 import { InlineError } from "@/components/feedback/Inline";
 import { YearField } from "@/components/forms/PickerFields";
-import { TextField } from "@/components/forms/TextField";
+import { Segmented } from "@/components/forms/Segmented";
+import { SelectField } from "@/components/forms/SelectField";
 import { Text } from "@/components/Text";
+import { makeOptions } from "@/domain/catalog";
+import { catalogModels } from "@/domain/modelCatalog";
+import { EBIKE_MAKES, MOTORCYCLE_MAKES, starterModels } from "@/domain/twoWheelCatalog";
+import { VEHICLE_KINDS, type VehicleKind } from "@/domain/vehicleKind";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { OnboardingFrame } from "@/features/onboarding/OnboardingFrame";
 import { profileService } from "@/features/profiles/profileService";
@@ -13,54 +18,80 @@ import { useAction } from "@/hooks/useAction";
 import { space } from "@/theme/tokens";
 
 const MAX_YEAR = new Date().getFullYear() + 2;
+/** onboarding_step 2 = the vehicle is dealt with, only the goal is left (the old photo step was 1 to 2, D-88) */
+const TO_GOAL = 2;
 
 /**
- * Step 1: "What do you drive?" Saves a real PRIVATE vehicle (year, make, model). The full vehicle
- * wizard with NHTSA lookup and photos is Phase 3; this is the manual path, which always works.
- * Resumes on the right step if onboarding was left part-way (step is stored on the server).
+ * Step 1: "What do you drive?" Saves a real PRIVATE vehicle: type, year, make and model, picked from the lists that
+ * ship with the app (typing anything works too). Name, photo, VIN and the rest are added from the vehicle's page.
+ * Resumes on the goal if onboarding was left part-way (the step is stored on the server).
  */
 export default function StepVehicle() {
   const { profile } = useAuth();
+  const [kind, setKind] = useState<VehicleKind>("car");
   const [year, setYear] = useState("");
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
-  const [nickname, setNickname] = useState("");
+  const [openModel, setOpenModel] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   // If the vehicle saved but the step update failed, a retry must not add the vehicle twice.
   const vehicleSaved = useRef(false);
   const save = useAction(async () => {
-    if (vehicleSaved.current) return profileService.setOnboardingStep(1);
+    if (vehicleSaved.current) return profileService.setOnboardingStep(TO_GOAL);
     const r = await profileService.addFirstVehicle({
+      kind,
       year: Number(year),
       make: make.trim(),
       model: model.trim(),
-      nickname: nickname.trim() || null,
     });
     if (!r.ok) return r;
     vehicleSaved.current = true;
-    return profileService.setOnboardingStep(1);
+    return profileService.setOnboardingStep(TO_GOAL);
   });
-  const later = useAction(() => profileService.setOnboardingStep(1));
+  const later = useAction(() => profileService.setOnboardingStep(TO_GOAL));
 
-  if ((profile?.onboarding_step ?? 0) >= 2) return <Redirect href="/onboarding/goal" />;
-  if (profile?.onboarding_step === 1) return <Redirect href="/onboarding/photo" />;
+  const hasYear = /^\d{4}$/.test(year);
+  const makes = useMemo(
+    () =>
+      kind === "car"
+        ? makeOptions(null)
+        : (kind === "motorcycle" ? MOTORCYCLE_MAKES : EBIKE_MAKES).map((m) => ({ value: m, label: m })),
+    [kind],
+  );
+  const models = useMemo(() => {
+    if (!make.trim() || (kind === "car" && !hasYear)) return [];
+    const names = kind === "car" ? catalogModels(make.trim(), Number(year)) : starterModels(kind, make.trim());
+    return names.map((n) => ({ value: n, label: n }));
+  }, [kind, make, year, hasYear]);
 
+  if ((profile?.onboarding_step ?? 0) >= 1) return <Redirect href="/onboarding/goal" />;
+
+  const brand = kind === "ebike" ? "brand" : "make";
   const validate = () => {
     const e: Record<string, string> = {};
     const y = Number(year);
-    if (!/^\d{4}$/.test(year) || y < 1886 || y > MAX_YEAR) e.year = `Enter a year from 1886 to ${MAX_YEAR}`;
-    if (!make.trim()) e.make = "Enter the make";
-    else if (make.trim().length > 50) e.make = "50 characters max";
-    if (!model.trim()) e.model = "Enter the model";
-    else if (model.trim().length > 50) e.model = "50 characters max";
-    if (nickname.trim().length > 60) e.nickname = "60 characters max";
+    if (!hasYear || y < 1886 || y > MAX_YEAR) e.year = `Enter a year from 1886 to ${MAX_YEAR}`;
+    if (!make.trim()) e.make = `Choose the ${brand}`;
+    if (!model.trim()) e.model = "Choose the model";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
 
   return (
     <OnboardingFrame step={1} torq="excited">
-      <Text muted>Start with the basics. It stays private until you choose to share it.</Text>
+      <Text muted>Three quick picks. It stays private until you choose to share it.</Text>
+      <Segmented
+        label="Vehicle type"
+        options={VEHICLE_KINDS}
+        value={kind}
+        onChange={(k) => {
+          if (k === kind) return;
+          setKind(k);
+          setMake("");
+          setModel("");
+          setErrors({});
+        }}
+      />
       <YearField
         label="Year"
         required
@@ -71,17 +102,41 @@ export default function StepVehicle() {
         start={new Date().getFullYear() - 10}
         error={errors.year}
       />
-      <TextField label="Make" required value={make} onChangeText={setMake} maxLength={50} error={errors.make} />
-      <TextField label="Model" required value={model} onChangeText={setModel} maxLength={50} error={errors.model} />
-      <TextField
-        label="Build name or nickname"
-        value={nickname}
-        onChangeText={setNickname}
-        maxLength={60}
-        hint="Optional"
-        error={errors.nickname}
+      <SelectField
+        label={kind === "ebike" ? "Brand" : "Make"}
+        required
+        value={make}
+        options={makes}
+        placeholder={`Choose ${brand}`}
+        searchPlaceholder={`Search ${brand}s, or type your own`}
+        onChange={(v) => {
+          if (v !== make) {
+            setModel("");
+            // straight on to the models, once there's a year to list them by
+            if (v && (kind !== "car" || hasYear)) setOpenModel((n) => n + 1);
+          }
+          setMake(v.slice(0, 50));
+        }}
+        error={errors.make}
+      />
+      <SelectField
+        label="Model"
+        required
+        value={model}
+        options={models}
+        placeholder="Choose model"
+        searchPlaceholder="Search models, or type your own"
+        openSignal={openModel}
+        emptyText={
+          make.trim() && (kind !== "car" || hasYear)
+            ? `No ${make.trim()} models listed. Type yours above.`
+            : `Pick a year and ${brand} first, or type your model.`
+        }
+        onChange={(v) => setModel(v.slice(0, 50))}
+        error={errors.model}
       />
       {save.error ? <InlineError kind={save.error.key} /> : null}
+      {later.error ? <InlineError kind={later.error.key} /> : null}
       <View style={{ gap: space.sm }}>
         <Button
           title="Save and continue"
@@ -89,7 +144,7 @@ export default function StepVehicle() {
           onPress={async () => {
             if (!validate()) return;
             const r = await save.run();
-            if (r?.ok) router.replace("/onboarding/photo");
+            if (r?.ok) router.replace("/onboarding/goal");
           }}
         />
         <Button
@@ -98,7 +153,7 @@ export default function StepVehicle() {
           loading={later.busy}
           onPress={async () => {
             const r = await later.run();
-            if (r?.ok) router.replace("/onboarding/photo");
+            if (r?.ok) router.replace("/onboarding/goal");
           }}
         />
       </View>

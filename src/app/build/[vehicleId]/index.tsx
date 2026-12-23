@@ -66,7 +66,11 @@ export default function PublicBuildScreen() {
   const block = useAction(profileService.block);
 
   const apply = useCallback((r: Awaited<ReturnType<typeof fetchPage>>) => {
-    if (!r.ok) return setState(r.error.key === "notConnected" ? "not_found" : r.error);
+    if (!r.ok) {
+      const bad = r.error.key === "notConnected" ? ("not_found" as const) : r.error;
+      // a failed refresh leaves the build that's on screen (D-88)
+      return setState((x) => (typeof x === "object" && "build" in x ? x : bad));
+    }
     setMore([]);
     setPage(0);
     setHasMore(r.data.status === "public" && r.data.mods.length >= FEED_PAGE);

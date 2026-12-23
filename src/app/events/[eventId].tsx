@@ -4,7 +4,8 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { Button } from "@/components/buttons/Button";
 import { Card } from "@/components/cards/Card";
 import { ConfirmModal, InlineError, InlineNotice } from "@/components/feedback/Inline";
-import { ErrorState, LoadingState } from "@/components/feedback/States";
+import { PageProblem } from "@/components/feedback/PageProblem";
+import { LoadingState } from "@/components/feedback/States";
 import { TextField } from "@/components/forms/TextField";
 import { RouteMap } from "@/components/line/RouteMap";
 import { EventPoster } from "@/components/paddock/EventPoster";
@@ -38,7 +39,6 @@ import { border, color, radius, space, touch } from "@/theme/tokens";
 import { haptic } from "@/services/haptics";
 import { ScreenMenu } from "@/components/feedback/ScreenMenu";
 import { themed } from "@/theme/themed";
-import { backOr } from "@/components/navigation/stackOptions";
 import { PageMeta } from "@/components/seo/PageMeta";
 import { metaDescription } from "@/domain/seo";
 
@@ -64,11 +64,12 @@ export default function EventScreen() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [codeInput, setCodeInput] = useState(linkedCode);
   const [scanning, setScanning] = useState(false);
+  const [failed, setFailed] = useState<MappedError | null>(null);
   const [reload, setReload] = useState(0);
   const [calendarNote, setCalendarNote] = useState<string | null>(null);
 
   const fetchAll = useCallback(async () => {
-    if (!isUuid(id)) return { ev: null, mine: null, rsvp: null, checkedIn: false };
+    if (!isUuid(id)) return { ev: null, mine: null, rsvp: null, checkedIn: false, failed: null };
     const signed = status === "signedIn";
     const [p, o, r, c] = await Promise.all([
       eventService.publicEvent(id),
@@ -81,6 +82,7 @@ export default function EventScreen() {
       mine: o && o.ok ? o.data : null,
       rsvp: r && r.ok ? r.data : null,
       checkedIn: Boolean(c && c.ok && c.data),
+      failed: [p, o, r].map((x) => (x && !x.ok ? x.error : null)).find(Boolean) ?? null,
     };
   }, [id, status]);
 
@@ -88,6 +90,9 @@ export default function EventScreen() {
     let alive = true;
     void fetchAll().then((s) => {
       if (!alive) return;
+      setFailed(s.failed);
+      // a failed refresh leaves the page as it was (D-88)
+      if (s.failed) return setEv((e) => e ?? s.ev);
       setEv(s.ev);
       setMine(s.mine);
       setRsvp(s.rsvp);
@@ -101,9 +106,13 @@ export default function EventScreen() {
   if (ev === undefined) return <LoadingState label="Loading event" />;
   if (ev === null)
     return (
-      <Screen>
-        <ErrorState kind="pageNotFound" onAction={() => backOr()} />
-      </Screen>
+      <PageProblem
+        error={failed}
+        onRetry={() => {
+          setEv(undefined);
+          setReload((n) => n + 1);
+        }}
+      />
     );
 
   const left = spotsLeft(ev);
@@ -121,6 +130,16 @@ export default function EventScreen() {
     haptic.tap();
     setReload((n) => n + 1);
   };
+
+  // at the meet the host needs the QR code first; before that, their tools sit below the event
+  const hostTools =
+    isOrganizer && mine ? (
+      <OrganizerTools
+        event={mine}
+        onCancel={() => setConfirmCancel(true)}
+        onCancelSeries={() => void act(() => eventService.cancelSeries(id))}
+      />
+    ) : null;
 
   return (
     <Screen onRefresh={() => setReload((n) => n + 1)}>
@@ -155,6 +174,100 @@ export default function EventScreen() {
       <Text variant="caption">
         {`${ev.going_count} going · ${ev.interested_count} interested${left === null ? "" : left === 0 ? " · Full" : ` · ${left} of ${ev.capacity} spots left`}`}
       </Text>
+      {/* what people open the page for comes first: check in once it's open, else RSVP (D-88) */}
+      {failed && !error ? <InlineError kind={failed.key} onAction={() => setReload((n) => n + 1)} /> : null}
+      {error ? <InlineError kind={error.key} /> : null}
+      {!cancelled && !isOrganizer ? (
+        status === "signedIn" ? (
+          <View style={{ gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel="Your RSVP">
+            <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
+              <Button
+                title="Going"
+                variant={rsvp === "going" ? "primary" : "secondary"}
+                loading={busy}
+                onPress={() =>
+                  void act(async () => {
+                    const r = await eventService.rsvp(id, "going");
+                    // a heads-up on this phone 2 hours before (asks for permission once)
+                    if (r.ok && remindersSupported() && (await allowReminders()))
+                      await setReminder(
+                        `event:${id}`,
+                        beforeEvent(ev.starts_at),
+                        ev.title,
+                        `Starts in 2 hours at ${ev.location_text}.`,
+                        { entity_type: "event", entity_id: id },
+                      );
+                    return r;
+                  })
+                }
+              />
+              <Button
+                title="Interested"
+                variant={rsvp === "interested" ? "primary" : "secondary"}
+                onPress={() => void act(() => eventService.rsvp(id, "interested"))}
+              />
+              {rsvp ? (
+                <Button
+                  title="Can't go"
+                  variant="secondary"
+                  onPress={() =>
+                    void act(async () => {
+                      await clearReminder(`event:${id}`);
+                      return eventService.cancelRsvp(id);
+                    })
+                  }
+                />
+              ) : null}
+            </View>
+          </View>
+        ) : (
+          <Button title="Sign in to RSVP" variant="secondary" onPress={goToSignIn} />
+        )
+      ) : null}
+
+      {/* attendee check-in */}
+      {!isOrganizer && rsvp === "going" && checkinOpen(ev) ? (
+        checkedIn ? (
+          <InlineNotice title="You're checked in" />
+        ) : (
+          <Card>
+            <Text variant="title">Check in</Text>
+            <Text variant="caption" muted>
+              Scan the host&apos;s QR code, or enter the 6-digit code they&apos;re showing.
+            </Text>
+            {Platform.OS !== "web" ? (
+              <Button title="Scan QR code" variant="secondary" onPress={() => setScanning(true)} />
+            ) : null}
+            <CheckinScanner
+              visible={scanning}
+              eventId={id}
+              onClose={() => setScanning(false)}
+              onCode={(c) => {
+                setCodeInput(c);
+                void act(() => eventService.checkIn(id, c));
+              }}
+            />
+            <TextField
+              label="Check-in code"
+              value={codeInput}
+              onChangeText={(t) => {
+                const c = t.replace(/\D/g, "").slice(0, 6);
+                setCodeInput(c);
+                // the sixth digit checks you in; the button is there to try again
+                if (c.length === 6 && c !== codeInput && !busy) void act(() => eventService.checkIn(id, c));
+              }}
+              keyboardType="number-pad"
+            />
+            <Button
+              title="Check in"
+              disabled={codeInput.length !== 6}
+              loading={busy}
+              onPress={() => void act(() => eventService.checkIn(id, codeInput))}
+            />
+          </Card>
+        )
+      ) : null}
+      {hostTools && checkinOpen(ev) ? hostTools : null}
       {ev.place_lat !== null && ev.place_lng !== null ? (
         <EventsMap
           pins={[{ lat: ev.place_lat, lng: ev.place_lng }]}
@@ -206,104 +319,8 @@ export default function EventScreen() {
         )
       ) : null}
       <SeriesDates eventId={id} />
-      {error ? <InlineError kind={error.key} /> : null}
-
-      {!cancelled && !isOrganizer ? (
-        status === "signedIn" ? (
-          <View style={{ gap: space.sm }} accessibilityRole="radiogroup" accessibilityLabel="Your RSVP">
-            <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
-              <Button
-                title={rsvp === "going" ? "Going" : "Going"}
-                variant={rsvp === "going" ? "primary" : "secondary"}
-                loading={busy}
-                onPress={() =>
-                  void act(async () => {
-                    const r = await eventService.rsvp(id, "going");
-                    // a heads-up on this phone 2 hours before (asks for permission once)
-                    if (r.ok && remindersSupported() && (await allowReminders()))
-                      await setReminder(
-                        `event:${id}`,
-                        beforeEvent(ev.starts_at),
-                        ev.title,
-                        `Starts in 2 hours at ${ev.location_text}.`,
-                        { entity_type: "event", entity_id: id },
-                      );
-                    return r;
-                  })
-                }
-              />
-              <Button
-                title={rsvp === "interested" ? "Interested" : "Interested"}
-                variant={rsvp === "interested" ? "primary" : "secondary"}
-                onPress={() => void act(() => eventService.rsvp(id, "interested"))}
-              />
-              {rsvp ? (
-                <Button
-                  title="Can't go"
-                  variant="secondary"
-                  onPress={() =>
-                    void act(async () => {
-                      await clearReminder(`event:${id}`);
-                      return eventService.cancelRsvp(id);
-                    })
-                  }
-                />
-              ) : null}
-            </View>
-          </View>
-        ) : (
-          <Button title="Sign in to RSVP" variant="secondary" onPress={goToSignIn} />
-        )
-      ) : null}
-
-      {/* attendee check-in */}
-      {!isOrganizer && rsvp === "going" && checkinOpen(ev) ? (
-        checkedIn ? (
-          <InlineNotice title="You're checked in" />
-        ) : (
-          <Card>
-            <Text variant="title">Check in</Text>
-            <Text variant="caption" muted>
-              Scan the host&apos;s QR code, or enter the 6-digit code they&apos;re showing.
-            </Text>
-            {Platform.OS !== "web" ? (
-              <Button title="Scan QR code" variant="secondary" onPress={() => setScanning(true)} />
-            ) : null}
-            <CheckinScanner
-              visible={scanning}
-              eventId={id}
-              onClose={() => setScanning(false)}
-              onCode={(c) => {
-                setCodeInput(c);
-                void act(() => eventService.checkIn(id, c));
-              }}
-            />
-            <TextField
-              label="Check-in code"
-              value={codeInput}
-              onChangeText={(t) => setCodeInput(t.replace(/\D/g, "").slice(0, 6))}
-              keyboardType="number-pad"
-            />
-            <Button
-              title="Check in"
-              disabled={codeInput.length !== 6}
-              loading={busy}
-              onPress={() => void act(() => eventService.checkIn(id, codeInput))}
-            />
-          </Card>
-        )
-      ) : null}
-
       <EventAlbum eventId={id} title={ev.title} />
-
-      {/* organizer tools */}
-      {isOrganizer && mine ? (
-        <OrganizerTools
-          event={mine}
-          onCancel={() => setConfirmCancel(true)}
-          onCancelSeries={() => void act(() => eventService.cancelSeries(id))}
-        />
-      ) : null}
+      {hostTools && !checkinOpen(ev) ? hostTools : null}
 
       <ReportSheet visible={reporting} target={{ type: "event", id }} onClose={() => setReporting(false)} />
       <ConfirmModal

@@ -12,6 +12,9 @@ import { REQUEST_LABEL } from "@/domain/services";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { SignInPrompt } from "@/features/auth/SignInPrompt";
 import type { MappedError } from "@/features/auth/errors";
+import { presetFor } from "@/domain/maintenance";
+import { kindOf } from "@/domain/vehicleKind";
+import { buildService, type VehicleCard } from "@/features/garage/buildService";
 import { servicesService } from "@/features/paddock/servicesService";
 import { useFlags } from "@/providers/AppProviders";
 import type { OfferMessage, ServiceRequestDetail, ServiceRequestStatus } from "@/services/supabase/database.types";
@@ -40,6 +43,8 @@ function Request() {
   const { requestId } = useLocalSearchParams<{ requestId: string }>();
   const id = String(requestId ?? "");
   const [req, setReq] = useState<ServiceRequestDetail | null | undefined>(undefined);
+  const [failed, setFailed] = useState<MappedError | null>(null);
+  const [retry, setRetry] = useState(0);
   const [messages, setMessages] = useState<OfferMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MappedError | null>(null);
@@ -50,7 +55,9 @@ function Request() {
     [id],
   );
   const apply = useCallback(([d, t]: Awaited<ReturnType<typeof fetchAll>>) => {
-    setReq(d && d.ok ? d.data : null);
+    // a missed refresh keeps the chat that's on screen (D-88)
+    if (!d || d.ok) setReq(d ? d.data : null);
+    setFailed(d && !d.ok ? d.error : null);
     if (t.ok) setMessages(t.data);
   }, []);
   useEffect(() => {
@@ -62,8 +69,14 @@ function Request() {
       alive = false;
       clearInterval(timer);
     };
-  }, [fetchAll, apply]);
+  }, [fetchAll, apply, retry]);
 
+  if (req === undefined && failed)
+    return (
+      <View style={{ flex: 1, backgroundColor: color.background, padding: layout.screenGutter }}>
+        <ErrorState kind={failed.key} onAction={() => setRetry((n) => n + 1)} />
+      </View>
+    );
   if (req === undefined) return <LoadingState label="Loading request" />;
   if (req === null)
     return (
@@ -139,6 +152,7 @@ function Request() {
                 ))}
               </View>
             ) : null}
+            {!shop && req.status === "completed" ? <LogTheJob req={req} /> : null}
             {!shop ? (
               <Button
                 title="View the shop"
@@ -161,5 +175,40 @@ function Request() {
         }}
       />
     </>
+  );
+}
+
+/**
+ * The shop marked it done: log it while it's fresh (D-88). Common upkeep opens the maintenance form, anything else the
+ * quick log, with the job filled in. Only shown when it's clear which vehicle it was.
+ */
+function LogTheJob({ req }: { req: ServiceRequestDetail }) {
+  const [car, setCar] = useState<VehicleCard | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void buildService.listVehicles(0).then((r) => {
+      if (!alive || !r.ok) return;
+      const mine = r.data.filter((v) => !v.sold_at);
+      const same = req.vehicle_text ? mine.filter((v) => `${v.year} ${v.make} ${v.model}` === req.vehicle_text) : mine;
+      setCar(same.length === 1 ? same[0]! : null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [req.vehicle_text]);
+  if (!car) return null;
+  const job = req.service_name ?? "";
+  return (
+    <Button
+      title={`Log it on your ${car.nickname || car.model}`}
+      onPress={() =>
+        presetFor(job, kindOf(car))
+          ? router.push({
+              pathname: "/garage/[vehicleId]/maintenance",
+              params: { vehicleId: car.id, new: "1", job, by: req.business_name },
+            })
+          : router.push({ pathname: "/garage/[vehicleId]/mods/quick", params: { vehicleId: car.id, job } })
+      }
+    />
   );
 }

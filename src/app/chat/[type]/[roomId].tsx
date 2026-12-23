@@ -3,15 +3,17 @@ import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { ChatHeaderCard, PrivateChat, type ChatMessage } from "@/components/chat/PrivateChat";
 import { ActionSheet, type SheetAction } from "@/components/feedback/ActionSheet";
-import { LoadingState } from "@/components/feedback/States";
+import { ErrorState, LoadingState } from "@/components/feedback/States";
+import { backOr } from "@/components/navigation/stackOptions";
 import { Text } from "@/components/Text";
 import { isUuid } from "@/domain/deepLinks";
 import { useAuth } from "@/features/auth/AuthProvider";
+import type { MappedError } from "@/features/auth/errors";
 import { SignInPrompt } from "@/features/auth/SignInPrompt";
 import { chatService } from "@/features/paddock/chatService";
 import { ReportSheet } from "@/features/safety/ReportSheet";
 import type { RoomMessage, RoomType } from "@/services/supabase/database.types";
-import { color } from "@/theme/tokens";
+import { color, layout } from "@/theme/tokens";
 
 const REFRESH_MS = 10_000;
 
@@ -42,6 +44,8 @@ function Room() {
         ? "Club chat"
         : "Event chat";
   const [messages, setMessages] = useState<RoomMessage[] | null>(null);
+  const [failed, setFailed] = useState<MappedError | null>(null);
+  const [retry, setRetry] = useState(0);
   const [menu, setMenu] = useState<ChatMessage | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);
 
@@ -50,7 +54,10 @@ function Room() {
     let alive = true;
     const tick = () =>
       void fetchAll().then((r) => {
-        if (alive) setMessages(r.ok ? r.data : []);
+        if (!alive) return;
+        // a missed refresh keeps the chat that's on screen (D-88)
+        if (r.ok) setMessages(r.data);
+        setFailed(r.ok ? null : r.error);
       });
     if (isUuid(roomId)) tick();
     const timer = setInterval(tick, REFRESH_MS);
@@ -58,8 +65,17 @@ function Room() {
       alive = false;
       clearInterval(timer);
     };
-  }, [fetchAll, roomId]);
+  }, [fetchAll, roomId, retry]);
 
+  if (!isUuid(roomId) || (messages === null && failed))
+    return (
+      <View style={{ flex: 1, backgroundColor: color.background, padding: layout.screenGutter }}>
+        <ErrorState
+          kind={failed ? failed.key : "pageNotFound"}
+          onAction={() => (failed ? setRetry((n) => n + 1) : backOr("/paddock"))}
+        />
+      </View>
+    );
   if (messages === null) return <LoadingState label="Loading chat" />;
   const refresh = async () => {
     const r = await fetchAll();

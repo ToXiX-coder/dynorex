@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { PageProblem } from "@/components/feedback/PageProblem";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { Button } from "@/components/buttons/Button";
@@ -8,7 +9,7 @@ import { ActionSheet } from "@/components/feedback/ActionSheet";
 import { ScreenMenu } from "@/components/feedback/ScreenMenu";
 import { Avatar } from "@/components/social/Avatar";
 import { ConfirmModal, InlineError } from "@/components/feedback/Inline";
-import { ErrorState, LoadingState } from "@/components/feedback/States";
+import { LoadingState } from "@/components/feedback/States";
 import { TextField } from "@/components/forms/TextField";
 import { LockIcon, MoreIcon } from "@/components/icons";
 import { Sticker, stickerName } from "@/components/mascot/Sticker";
@@ -29,7 +30,6 @@ import type { PublicComment, PublicPost, ReportTarget } from "@/services/supabas
 import { relativeAge } from "@/services/cache";
 import { border, color, radius, space, touch } from "@/theme/tokens";
 import { haptic } from "@/services/haptics";
-import { backOr } from "@/components/navigation/stackOptions";
 
 /**
  * dynorex.app/posts/:postId. Anyone can read a public post and its comments. Signed-in people comment with
@@ -52,11 +52,12 @@ export default function PostScreen() {
   const [lockedSticker, setLockedSticker] = useState<StickerId | null>(null);
   const [report, setReport] = useState<{ type: ReportTarget; id: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [failed, setFailed] = useState<MappedError | null>(null);
   const [reload, setReload] = useState(0);
   const [commentMenu, setCommentMenu] = useState<PublicComment | null>(null);
 
   const fetchAll = useCallback(async () => {
-    if (!isUuid(id)) return { post: null, comments: [], liked: false, plus: false };
+    if (!isUuid(id)) return { post: null, comments: [], liked: false, plus: false, failed: null };
     const [p, c, l, caps] = await Promise.all([
       communityService.post(id),
       communityService.comments(id),
@@ -64,6 +65,7 @@ export default function PostScreen() {
       signed ? subscriptionService.capabilities() : Promise.resolve(null),
     ]);
     return {
+      failed: p.ok ? (c.ok ? null : c.error) : p.error,
       post: p.ok ? p.data : null,
       comments: c.ok ? c.data : [],
       liked: Boolean(l && l.ok && l.data.includes(id)),
@@ -75,6 +77,9 @@ export default function PostScreen() {
     let alive = true;
     void fetchAll().then((s) => {
       if (!alive) return;
+      setFailed(s.failed);
+      // a failed refresh leaves the page as it was (D-88)
+      if (s.failed) return setPost((x) => x ?? s.post);
       setPost(s.post);
       setComments(s.comments);
       setLiked(s.liked);
@@ -88,9 +93,13 @@ export default function PostScreen() {
   if (post === undefined) return <LoadingState label="Loading post" />;
   if (post === null)
     return (
-      <Screen>
-        <ErrorState kind="pageNotFound" onAction={() => backOr()} />
-      </Screen>
+      <PageProblem
+        error={failed}
+        onRetry={() => {
+          setPost(undefined);
+          setReload((n) => n + 1);
+        }}
+      />
     );
 
   const refresh = () => setReload((n) => n + 1);

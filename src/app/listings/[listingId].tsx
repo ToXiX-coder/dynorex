@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { PageProblem } from "@/components/feedback/PageProblem";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Button } from "@/components/buttons/Button";
@@ -6,7 +7,7 @@ import { Card } from "@/components/cards/Card";
 import { ComingSoon } from "@/components/feedback/ComingSoon";
 import { ConfirmModal, InlineError, InlineNotice } from "@/components/feedback/Inline";
 import { ScreenMenu } from "@/components/feedback/ScreenMenu";
-import { ErrorState, LoadingState } from "@/components/feedback/States";
+import { LoadingState } from "@/components/feedback/States";
 import { TextField } from "@/components/forms/TextField";
 import { Screen } from "@/components/Screen";
 import { SectionHeader } from "@/components/SectionHeader";
@@ -27,7 +28,13 @@ import type { ListingOffer, MyOffer, PublicListing } from "@/services/supabase/d
 import { withPress } from "@/theme/press";
 import { color, space, touch, type } from "@/theme/tokens";
 
-type Loaded = { listing: PublicListing | null; photo?: string; offers: ListingOffer[]; mine: MyOffer | null };
+type Loaded = {
+  failed?: MappedError;
+  listing: PublicListing | null;
+  photo?: string;
+  offers: ListingOffer[];
+  mine: MyOffer | null;
+};
 
 /**
  * dynorex.app/listings/:listingId. Anyone can look; signed-in buyers make one offer at a time; the seller sees
@@ -41,6 +48,7 @@ export default function ListingScreen() {
   const signed = status === "signedIn";
   const goToSignIn = useGoToSignIn();
   const [data, setData] = useState<Loaded | undefined>(undefined);
+  const [failed, setFailed] = useState<MappedError | null>(null);
   const [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MappedError | null>(null);
@@ -52,7 +60,8 @@ export default function ListingScreen() {
   const load = useCallback(async (): Promise<Loaded> => {
     if (!isUuid(id)) return { listing: null, offers: [], mine: null };
     const r = await shopService.listing(id);
-    const listing = r.ok ? r.data : null;
+    if (!r.ok) return { listing: null, offers: [], mine: null, failed: r.error };
+    const listing = r.data;
     if (!listing) return { listing: null, offers: [], mine: null };
     const [photos, offers, mine] = await Promise.all([
       listing.has_photo ? shopService.photos([id]) : Promise.resolve(null),
@@ -74,7 +83,12 @@ export default function ListingScreen() {
 
   useEffect(() => {
     let alive = true;
-    void load().then((d) => alive && setData(d));
+    void load().then((d) => {
+      if (!alive) return;
+      setFailed(d.failed ?? null);
+      // a failed refresh leaves the page as it was (D-88)
+      setData((x) => (d.failed && x?.listing ? x : d));
+    });
     return () => {
       alive = false;
     };
@@ -85,12 +99,14 @@ export default function ListingScreen() {
   const l = data.listing;
   if (!l)
     return (
-      <Screen>
-        <ErrorState
-          kind="pageNotFound"
-          onAction={() => (router.canGoBack() ? router.back() : router.replace("/paddock"))}
-        />
-      </Screen>
+      <PageProblem
+        error={failed}
+        fallback="/paddock"
+        onRetry={() => {
+          setData(undefined);
+          setReload((n) => n + 1);
+        }}
+      />
     );
 
   const seller = isSeller(l);
@@ -165,6 +181,7 @@ export default function ListingScreen() {
       {l.description ? <Text>{l.description}</Text> : null}
       {!seller ? <SaveButton kind="listing" id={id} /> : null}
       {signed && !seller ? <ListingFitment category={l.category} title={l.title} fits={l.fits} /> : null}
+      {failed && !error ? <InlineError kind={failed.key} onAction={refresh} /> : null}
       {error ? <InlineError kind={error.key} /> : null}
 
       {seller ? (

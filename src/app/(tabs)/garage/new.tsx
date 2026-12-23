@@ -111,8 +111,7 @@ export default function AddVehicle() {
             </View>
           )}
           <Text variant="caption" muted>
-            The cover for your garage and build page. Until you add one, the drawing above stands in. Resized on your
-            phone, with location data removed, before upload.
+            Your cover photo. The drawing above stands in until you add one. Location data is removed before upload.
           </Text>
           {heroError ? <InlineError kind={heroError} /> : null}
         </View>

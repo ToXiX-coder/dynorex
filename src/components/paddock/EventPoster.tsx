@@ -4,7 +4,11 @@ import { Text } from "@/components/Text";
 import type { EventKind } from "@/services/supabase/database.types";
 import { a11yHidden } from "@/utils/a11y";
 import { color, radius, space, type } from "@/theme/tokens";
+import { themeState } from "@/theme/palette";
 import { themed } from "@/theme/themed";
+import { type AccentId, rolesFor } from "@/theme/themes";
+
+const posterInk = () => (themeState.dark ? color : rolesFor("asphalt", themeState.key.split(":")[1] as AccentId));
 
 /**
  * Race-poster header for an event: the date as the hero (lime month, huge day, weekday and start time), racing
@@ -22,13 +26,15 @@ export function EventPoster({
   cancelled?: boolean;
   height?: number;
 }) {
+  // the card is black in every theme, so its colours come from the dark side of the theme
+  const ink = posterInk();
   const d = new Date(startsAt);
   const month = d.toLocaleDateString(undefined, { month: "short" }).toUpperCase();
   const day = String(d.getDate());
   const weekday = d.toLocaleDateString(undefined, { weekday: "long" }).toUpperCase();
   const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const drive = kind === "drive";
-  const stripe = drive ? color.accent : color.text;
+  const stripe = drive ? ink.accent : ink.text;
   return (
     <View style={[styles.wrap, { height }, cancelled && { opacity: 0.55 }]} {...a11yHidden}>
       <Svg
@@ -44,7 +50,7 @@ export function EventPoster({
           <Polygon points="204,112 248,0 258,0 214,112" fill={stripe} opacity={0.55} />
           <Polygon
             points="226,112 270,0 300,0 300,8 259,112"
-            fill={drive ? color.danger : stripe}
+            fill={drive ? ink.danger : stripe}
             opacity={drive ? 0.8 : 0.3}
           />
         </G>
@@ -64,16 +70,14 @@ export function EventPoster({
           : null}
       </Svg>
       <View style={styles.date}>
-        <Text style={[type.specUnit, { color: color.accent, letterSpacing: 2 }]}>{month}</Text>
-        <Text style={[type.impact, { fontSize: 52, lineHeight: 52 }]}>{day}</Text>
+        <Text style={[type.specUnit, { color: ink.accent, letterSpacing: 2 }]}>{month}</Text>
+        <Text style={[type.impact, { color: ink.text, fontSize: 52, lineHeight: 52 }]}>{day}</Text>
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[type.specUnit, { color: color.text, letterSpacing: 1.5 }]}>{weekday}</Text>
-        <Text style={[type.spec, { fontSize: 26, lineHeight: 28 }]}>{time}</Text>
+        <Text style={[type.specUnit, { color: ink.text, letterSpacing: 1.5 }]}>{weekday}</Text>
+        <Text style={[type.spec, { color: ink.text, fontSize: 26, lineHeight: 28 }]}>{time}</Text>
         <View style={[styles.badge, drive ? styles.badgeDrive : styles.badgeMeet, cancelled && styles.badgeCancelled]}>
-          <Text
-            style={[type.specUnit, { color: drive && !cancelled ? color.onAccent : color.text, letterSpacing: 1.5 }]}
-          >
+          <Text style={[type.specUnit, { color: drive && !cancelled ? ink.onAccent : ink.text, letterSpacing: 1.5 }]}>
             {cancelled ? "CANCELLED" : drive ? "GROUP DRIVE" : "MEET"}
           </Text>
         </View>
@@ -103,8 +107,8 @@ const styles = themed(() =>
       marginTop: space.xxs,
       transform: [{ skewX: "-10deg" }],
     },
-    badgeDrive: { backgroundColor: color.accent },
-    badgeMeet: { borderWidth: 1, borderColor: color.text },
+    badgeDrive: { backgroundColor: posterInk().accent },
+    badgeMeet: { borderWidth: 1, borderColor: posterInk().text },
     badgeCancelled: { backgroundColor: "transparent", borderWidth: 2, borderColor: color.danger },
   }),
 );

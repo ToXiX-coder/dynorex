@@ -1,4 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { PageProblem } from "@/components/feedback/PageProblem";
+import type { MappedError } from "@/features/auth/errors";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { UploadList } from "@/components/build/UploadList";
@@ -11,6 +13,8 @@ import type { ErrorKey } from "@/domain/copy/errors";
 import { buildService } from "@/features/garage/buildService";
 import { usePhotoUploads } from "@/features/garage/usePhotoUploads";
 import { VehicleFormView } from "@/features/garage/VehicleFormView";
+import { backOr } from "@/components/navigation/stackOptions";
+import { haptic } from "@/services/haptics";
 import { useAction } from "@/hooks/useAction";
 import { pickPhoto } from "@/services/media/photos";
 import type { VehicleRow } from "@/services/supabase/database.types";
@@ -20,6 +24,8 @@ export default function EditVehicle() {
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
   const id = String(vehicleId);
   const [vehicle, setVehicle] = useState<VehicleRow | null | undefined>(undefined);
+  const [failed, setFailed] = useState<MappedError | null>(null);
+  const [retry, setRetry] = useState(0);
   const [saved, setSaved] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [photoError, setPhotoError] = useState<ErrorKey | null>(null);
@@ -28,10 +34,23 @@ export default function EditVehicle() {
   const uploads = usePhotoUploads();
 
   useEffect(() => {
-    void buildService.getVehicle(id).then((r) => setVehicle(r.ok ? r.data : null));
-  }, [id]);
+    void buildService.getVehicle(id).then((r) => {
+      setFailed(r.ok ? null : r.error);
+      setVehicle(r.ok ? r.data : null);
+    });
+  }, [id, retry]);
 
   if (vehicle === undefined) return <LoadingState label="Loading vehicle" />;
+  if (vehicle === null && failed)
+    return (
+      <PageProblem
+        error={failed}
+        onRetry={() => {
+          setVehicle(undefined);
+          setRetry((n) => n + 1);
+        }}
+      />
+    );
   if (vehicle === null)
     return (
       <Screen>
@@ -50,7 +69,11 @@ export default function EditVehicle() {
           setSaved(false);
           const { data_source: _d, nhtsa_make_id: _m, nhtsa_model_id: _n, ...form } = v;
           const r = await save.run(id, form);
-          if (r?.ok) setSaved(true);
+          if (!r?.ok) return;
+          haptic.success();
+          // back to the vehicle (D-88), unless a photo is still going up or needs a retry here
+          if (uploads.items.some((i) => i.state !== "done")) return setSaved(true);
+          backOr(`/garage/${id}`);
         }}
       >
         <View style={{ gap: space.xs }}>

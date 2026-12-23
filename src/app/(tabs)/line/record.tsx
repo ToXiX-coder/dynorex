@@ -65,11 +65,17 @@ export default function RecordDrive() {
       </Screen>
     );
 
+  // a name to start from: the day only, since a shared drive leaves out what time you went
+  const firstMs = rec.points[0]?.[2];
+  const typicalName = firstMs
+    ? `${new Date(firstMs).toLocaleDateString(undefined, { weekday: "long" })} drive`
+    : "Drive";
+
   const save = async () => {
     setBusy(true);
     setError(null);
     clientRef.current ??= Crypto.randomUUID();
-    const name = title.trim() || "Drive";
+    const name = title.trim() || typicalName;
     const r = await lineService.save(clientRef.current, name, null, rec.points, share);
     if (!r.ok && r.error.key === "offline") {
       // keep it on the phone with the same client_ref; it uploads when the connection is back
@@ -106,7 +112,7 @@ export default function RecordDrive() {
           <RouteTrace points={rec.points.map(([a, b]) => [a, b])} label="Shape of this drive" />
         ) : null}
         <Text>{`${formatDistance(rec.distanceM)} · ${formatDuration(rec.durationS)} · ${rec.points.length} GPS points`}</Text>
-        <TextField label="Name" value={title} onChangeText={setTitle} maxLength={80} placeholder="Canyon run" />
+        <TextField label="Name" value={title} onChangeText={setTitle} maxLength={80} placeholder={typicalName} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
           <Switch
             value={share}
@@ -122,6 +128,9 @@ export default function RecordDrive() {
             : "Only you can see it. You can share it later."}
         </Text>
         {error ? <InlineError kind={error.key} /> : null}
+        {rec.points.length < 2 ? (
+          <Text>Too short to save: the phone didn&apos;t get enough location points. Discard it and try again.</Text>
+        ) : null}
         <Button
           title="Save drive"
           fullWidth

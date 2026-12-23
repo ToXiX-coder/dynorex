@@ -4,7 +4,8 @@ import { View } from "react-native";
 import { Button } from "@/components/buttons/Button";
 import { Chip } from "@/components/buttons/Chip";
 import { Card } from "@/components/cards/Card";
-import { InlineError } from "@/components/feedback/Inline";
+import { Disclosure } from "@/components/Disclosure";
+import { ConfirmModal, InlineError } from "@/components/feedback/Inline";
 import { EmptyState, LoadingState } from "@/components/feedback/States";
 import { DateField } from "@/components/forms/PickerFields";
 import { TextField } from "@/components/forms/TextField";
@@ -12,7 +13,7 @@ import { Screen } from "@/components/Screen";
 import { SectionHeader } from "@/components/SectionHeader";
 import { Text } from "@/components/Text";
 import { formatLap, LAP_SOURCES, lapSourceLabel, parseLapList } from "@/domain/proof";
-import { localToday } from "@/domain/when";
+import { dayText, localToday } from "@/domain/when";
 import type { MappedError } from "@/features/auth/errors";
 import { proofService } from "@/features/garage/proofService";
 import { analytics } from "@/services/analytics";
@@ -30,6 +31,7 @@ export default function TrackLaps() {
   const id = String(vehicleId);
   const [laps, setLaps] = useState<TrackLapRow[] | null>(null);
   const [adding, setAdding] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<MappedError | null>(null);
 
   const load = useCallback(() => {
@@ -56,7 +58,7 @@ export default function TrackLaps() {
       {adding ? (
         <LapForm
           vehicleId={id}
-          lastTrack={laps?.[0]?.track ?? ""}
+          last={laps?.[0] ?? null}
           onDone={() => {
             setAdding(false);
             load();
@@ -80,7 +82,7 @@ export default function TrackLaps() {
             <Card key={l.id} style={{ gap: 2 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                 <Text variant="bodyStrong">{formatLap(l.lap_ms)}</Text>
-                <Text variant="caption">{l.driven_on}</Text>
+                <Text variant="caption">{dayText(l.driven_on)}</Text>
               </View>
               <Text variant="caption" muted>
                 {lapSourceLabel(l.source)}
@@ -94,27 +96,34 @@ export default function TrackLaps() {
                     if (r.ok) load();
                   }}
                 />
-                <Chip
-                  label="Delete"
-                  selected={false}
-                  onPress={async () => {
-                    const r = await proofService.removeLap(l.id);
-                    if (r.ok) load();
-                  }}
-                />
+                <Chip label="Delete" selected={false} onPress={() => setDeleting(l.id)} />
               </View>
             </Card>
           ))}
         </View>
       ))}
+      <ConfirmModal
+        visible={deleting !== null}
+        kind="deleteLap"
+        onCancel={() => setDeleting(null)}
+        onConfirm={async () => {
+          const target = deleting!;
+          setDeleting(null);
+          const r = await proofService.removeLap(target);
+          if (r.ok) load();
+          else setError(r.error);
+        }}
+      />
     </Screen>
   );
 }
 
-function LapForm({ vehicleId, lastTrack, onDone }: { vehicleId: string; lastTrack: string; onDone: () => void }) {
-  const [track, setTrack] = useState(lastTrack);
+function LapForm({ vehicleId, last, onDone }: { vehicleId: string; last: TrackLapRow | null; onDone: () => void }) {
+  const [track, setTrack] = useState(last?.track ?? "");
   const [day, setDay] = useState(today());
-  const [source, setSource] = useState<LapSource>("racechrono");
+  const [source, setSource] = useState<LapSource>(last?.source ?? "racechrono");
+  // folded once there's an earlier session to copy the timer from; the row says what will be saved
+  const [showHow, setShowHow] = useState(!last);
   const [times, setTimes] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<MappedError | null>(null);
@@ -142,13 +151,6 @@ function LapForm({ vehicleId, lastTrack, onDone }: { vehicleId: string; lastTrac
     <Card style={{ gap: space.md }}>
       <SectionHeader>Add laps</SectionHeader>
       <TextField label="Track" required value={track} onChangeText={setTrack} maxLength={80} error={errors.track} />
-      <DateField label="Date" value={day} onChange={setDay} max={today()} />
-      <Text variant="label">Timed with</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
-        {LAP_SOURCES.map((s) => (
-          <Chip key={s.id} label={s.label} selected={source === s.id} onPress={() => setSource(s.id)} />
-        ))}
-      </View>
       <TextField
         label="Lap times"
         required
@@ -163,6 +165,21 @@ function LapForm({ vehicleId, lastTrack, onDone }: { vehicleId: string; lastTrac
           ? `Found ${found.length} lap${found.length === 1 ? "" : "s"}, best ${formatLap(Math.min(...found))}.`
           : "Times like 1:42.31, one per line. Pasting a whole export works: dates and other numbers are skipped."}
       </Text>
+      <Disclosure
+        inCard
+        title="Date and timer"
+        detail={`${dayText(day)} · ${lapSourceLabel(source)}`}
+        open={showHow}
+        onToggle={setShowHow}
+      >
+        <DateField label="Date" value={day} onChange={setDay} max={today()} />
+        <Text variant="label">Timed with</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
+          {LAP_SOURCES.map((s) => (
+            <Chip key={s.id} label={s.label} selected={source === s.id} onPress={() => setSource(s.id)} />
+          ))}
+        </View>
+      </Disclosure>
       {error ? <InlineError kind={error.key} /> : null}
       <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
         <Button

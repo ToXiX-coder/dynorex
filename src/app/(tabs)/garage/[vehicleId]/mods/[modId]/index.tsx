@@ -44,6 +44,7 @@ export default function ModDetail() {
   const [loadError, setLoadError] = useState<ErrorKey | null>(null);
   const { money } = useMoney();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<ErrorKey | null>(null);
   const del = useAction(buildService.deleteMod);
   const setStatus = useAction(buildService.setModStatus);
@@ -171,14 +172,7 @@ export default function ModDetail() {
             {byRole(role).map((p) => (
               <View key={p.id} style={{ gap: space.xs }}>
                 <SignedImage path={p.storage_path} alt={`${role} photo of ${mod.name}`} style={styles.photo} />
-                <Button
-                  title="Remove photo"
-                  variant="secondary"
-                  onPress={async () => {
-                    const r = await delPhoto.run(p.id);
-                    if (r?.ok) void load();
-                  }}
-                />
+                <Button title="Remove photo" variant="secondary" onPress={() => setRemoving(p.id)} />
               </View>
             ))}
           </View>
@@ -211,6 +205,18 @@ export default function ModDetail() {
       <Button title="Edit mod" onPress={() => router.push(`/garage/${vid}/mods/${mid}/edit`)} />
       {del.error ? <InlineError kind={del.error.key} /> : null}
       <Button title="Delete mod" variant="destructive" onPress={() => setConfirmDelete(true)} />
+      <ConfirmModal
+        visible={removing !== null}
+        kind="deletePhoto"
+        busy={delPhoto.busy}
+        onCancel={() => setRemoving(null)}
+        onConfirm={async () => {
+          if (!removing) return;
+          const r = await delPhoto.run(removing);
+          setRemoving(null);
+          if (r?.ok) void load();
+        }}
+      />
       <ConfirmModal
         visible={confirmDelete}
         kind="deleteMod"

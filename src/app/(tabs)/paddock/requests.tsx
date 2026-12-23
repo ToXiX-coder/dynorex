@@ -23,7 +23,7 @@ const live = (s: ServiceRequestStatus) => s === "open" || s === "accepted";
 export default function Requests() {
   const flags = useFlags();
   const { status } = useAuth();
-  const [tab, setTab] = useState<"sent" | "received">("sent");
+  const [picked, setTab] = useState<"sent" | "received" | null>(null);
   const [sent, setSent] = useState<MyServiceRequest[] | null>(null);
   const [received, setReceived] = useState<BusinessRequest[] | null>(null);
   const [error, setError] = useState<MappedError | null>(null);
@@ -48,6 +48,8 @@ export default function Requests() {
     );
 
   const openCount = (received ?? []).filter((r) => r.status === "open").length;
+  // opens on the side with something waiting for you, until you pick one (D-88)
+  const tab = picked ?? (openCount ? "received" : "sent");
   const row = (id: string, label: string, title: string, sub: string, s: ServiceRequestStatus) => (
     <Pressable
       key={id}

@@ -7,6 +7,7 @@ import { YearField } from "@/components/forms/PickerFields";
 import { Segmented } from "@/components/forms/Segmented";
 import { SelectField } from "@/components/forms/SelectField";
 import { VehicleArt } from "@/components/vehicle/VehicleArt";
+import { Disclosure } from "@/components/Disclosure";
 import { FieldError, TextField, fixFieldsText } from "@/components/forms/TextField";
 import { makeOptions } from "@/domain/catalog";
 import { catalogModels } from "@/domain/modelCatalog";
@@ -84,6 +85,8 @@ const own = (row: VehicleRow | null | undefined, k: string) =>
  * Stock numbers left blank are filled from factory specs (shown as placeholders here, filled by the database).
  * D-71: a car, motorcycle or e-bike. Motorcycles get their own makes, NHTSA's motorcycle models and the starter list's
  * stock numbers; e-bikes get brands, their own numbers (motor, battery, range, top speed) and no VIN.
+ * D-88: only year, make and model are needed, so they come first (or a VIN fills them in). Stock numbers and
+ * ownership details fold away; a folded row says what it holds and opens when something in it needs fixing.
  */
 export function VehicleFormView({
   initial,
@@ -149,6 +152,9 @@ export function VehicleFormView({
 
   // D-68: year, make, model and trim from the VIN, only when the owner taps for it
   const [decoding, setDecoding] = useState(false);
+  const [showVin, setShowVin] = useState(Boolean(prefill));
+  const [showStock, setShowStock] = useState(false);
+  const [showOwner, setShowOwner] = useState(false);
   const [vinNote, setVinNote] = useState<string | null>(
     prefill ? "Year, make, model and trim came from the VIN lookup. Check they match." : null,
   );
@@ -222,7 +228,8 @@ export function VehicleFormView({
   );
   const modelNames = useMemo(() => {
     const seen = new Map<string, string>();
-    for (const n of [...shipped, ...models.map((m) => m.name)]) if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n);
+    for (const n of [...shipped, ...models.map((m) => m.name)])
+      if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n);
     return [...seen.values()].sort((a, b) => a.localeCompare(b));
   }, [shipped, models]);
   const modelsLoading = Boolean(modelKey) && usesNhtsa(kind) && modelsFor.key !== modelKey && shipped.length === 0;
@@ -288,6 +295,12 @@ export function VehicleFormView({
     if (!parsed.success) {
       const errs = fieldErrors(parsed.error);
       if (errs.motor_w) errs.motor_kw = "Peak power: a number of kW, up to 100";
+      // open whatever hides a field that needs fixing
+      const bad = Object.keys(errs);
+      if (bad.some((k) => STOCK_KEYS.test(k))) setShowStock(true);
+      if (bad.some((k) => /^(odometer|description|frame_serial)$/.test(k) || (initial && k === "vin")))
+        setShowOwner(true);
+      if (!initial && errs.vin) setShowVin(true);
       return setErrors(errs);
     }
     setErrors({});
@@ -328,6 +341,44 @@ export function VehicleFormView({
     battery_v: Number(f.battery_v) || (ebike?.battery_v.v ?? null),
   });
   const caption = [named ? kindLabel(kind) : null, detail].filter(Boolean).join(" · ");
+  const vinBlock = (
+    <>
+      <TextField
+        label="VIN"
+        value={f.vin}
+        onChangeText={(t) => {
+          set("vin")(t.toUpperCase());
+          setVinNote(null);
+        }}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={17}
+        hint="Private. Never shown on public pages. Fill in from VIN asks NHTSA's free public decoder, from your phone."
+        error={errors.vin}
+      />
+      {hasVin(kind) && isVinShape(f.vin) ? (
+        <View style={{ alignSelf: "flex-start" }}>
+          <Button
+            title="Fill in from VIN"
+            variant="secondary"
+            loading={decoding}
+            accessibilityLabel="Fill in the year, make, model and trim from the VIN"
+            onPress={() => void fillFromVin()}
+          />
+        </View>
+      ) : null}
+      {vinNote ? <Text variant="caption">{vinNote}</Text> : null}
+    </>
+  );
+  const owned = [
+    f.odometer.trim() ? `${f.odometer.trim()} ${unit}` : null,
+    (hasVin(kind) ? initial && f.vin.trim() : f.frame_serial.trim())
+      ? hasVin(kind)
+        ? "VIN saved"
+        : "Frame number"
+      : null,
+    f.description.trim() ? "Notes" : null,
+  ].filter(Boolean);
   const roadShown = road ?? (ebike ? (ebike.street_legal.v ? "street" : "offroad") : null);
   return (
     <View style={styles.form}>
@@ -370,328 +421,331 @@ export function VehicleFormView({
         }}
       />
 
-      <View style={styles.section}>
-        <Text variant="section" accessibilityRole="header">{`The ${noun}`}</Text>
-      <YearField
-        label="Year"
-        required
-        value={f.year}
-        onChange={set("year")}
-        min={1886}
-        max={new Date().getFullYear() + 1}
-        start={new Date().getFullYear() - 10}
-        error={errors.year}
-      />
-      <SelectField
-        label={kind === "ebike" ? "Brand" : "Make"}
-        required
-        value={f.make}
-        options={makeList}
-        onChange={(v) => {
-          const hit =
-            kind === "car" ? (makes?.find((m) => m.name.toLowerCase() === v.toLowerCase()) ?? null) : null;
-          set("make")(v.slice(0, 50));
-          setPickedMake(hit);
-          if (v !== f.make) {
-            set("model")("");
-            setPickedModel(null);
-            // straight on to the model list once there's a year to look it up by
-            if (/^\d{4}$/.test(f.year)) setOpenModel((n) => n + 1);
-          }
-        }}
-        placeholder={kind === "ebike" ? "Choose brand" : "Choose make"}
-        searchPlaceholder={kind === "ebike" ? "Search brands, or type your own" : "Search makes, or type your own"}
-        hint={
-          // the pitch page can never reach NHTSA, so there the popular list is simply the list
-          lookupDown && !config.demoMode && kind === "car"
-            ? "Full make list unavailable right now. Popular makes are listed; you can type any make."
-            : null
-        }
-        error={errors.make}
-      />
-      <SelectField
-        label="Model"
-        required
-        value={f.model}
-        options={modelList}
-        onChange={(v) => {
-          set("model")(v.slice(0, 50));
-          setPickedModel(models.find((m) => m.name.toLowerCase() === v.toLowerCase()) ?? null);
-        }}
-        placeholder="Choose model"
-        searchPlaceholder="Search models, or type your own"
-        openSignal={openModel}
-        emptyText={
-          makeName && /^\d{4}$/.test(f.year)
-            ? modelsLoading
-              ? `Loading ${makeName} models for ${f.year}…`
-              : kind === "ebike"
-                ? `No ${makeName} models listed. Type yours above.`
-                : `No ${f.year} ${makeName} models listed. Type yours above.`
-            : `Pick a year and ${kind === "ebike" ? "brand" : "make"} first, or type your model.`
-        }
-        hint={
-          modelKey && modelNames.length
-            ? kind === "ebike"
-              ? `${modelNames.length} ${makeName} ${modelNames.length === 1 ? "model" : "models"} in the starter list`
-              : `${modelNames.length} ${f.year} ${makeName} ${modelNames.length === 1 ? "model" : "models"}`
-            : null
-        }
-        error={errors.model}
-      />
-      <View style={styles.row}>
-        <View style={{ flex: 1 }}>
-          <TextField
-            label="Trim"
-            value={f.trim_level}
-            onChangeText={set("trim_level")}
-            maxLength={50}
-            placeholder={kind === "car" ? "Premium" : kind === "motorcycle" ? "ABS" : "Street"}
-            error={errors.trim_level}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <TextField
-            label="Build name"
-            value={f.nickname}
-            onChangeText={set("nickname")}
-            maxLength={60}
-            placeholder={kind === "car" ? "Weekend Warrior" : kind === "motorcycle" ? "Canyon Carver" : "Trail Bee"}
-            error={errors.nickname}
-          />
-        </View>
-      </View>
-      {kind === "motorcycle" ? (
-        <TextField
-          label="Engine size (cc)"
-          value={f.engine_cc}
-          onChangeText={set("engine_cc")}
-          placeholder={phFig(moto?.engine_cc)}
-          keyboardType="number-pad"
-          maxLength={5}
-          error={errors.engine_cc}
-        />
+      {!initial && hasVin(kind) ? (
+        <Disclosure
+          title="Fill it in from the VIN"
+          detail="Year, make, model and trim in one go. Or pick them below."
+          open={showVin}
+          onToggle={setShowVin}
+        >
+          {vinBlock}
+        </Disclosure>
       ) : null}
-      {kind === "ebike" ? (
-        <View style={{ gap: space.xs }}>
-          <Text variant="label">Road use</Text>
-          <Segmented label="Road use" options={ROAD_USE} value={roadShown} onChange={setRoad} />
-          <Text variant="caption" muted>
-            {roadShown === "street"
-              ? "Plated and insured for the road, with lights, mirrors and a horn."
-              : roadShown === "offroad"
-                ? "Trails and private land only. Most e-motos ship this way."
-                : "Most e-motos are sold off-road only; some come plated, and some owners plate theirs."}
-            {!road && ebike ? (ebike.street_legal.est ? " (our estimate for this model)" : " (as sold)") : ""}
-          </Text>
-        </View>
-      ) : null}
-      </View>
 
       <View style={styles.section}>
-        <Text variant="section" accessibilityRole="header">
-          Stock numbers
-        </Text>
-        <View style={styles.status} accessibilityLiveRegion="polite">
-          {spec || starter ? <CheckIcon color={color.accent} /> : null}
-          <Text variant="caption" muted={!(spec || starter)} style={{ flex: 1 }}>
-            {spec
-              ? `From the factory: ${spec.label}. Blank boxes use these.`
-              : starter
-                ? `${starterLabel(starter)}: ${starterSummary(starter)}. Blank boxes use these.`
-                : kind !== "car"
-                  ? f.model.trim()
-                    ? `Nothing on file for this ${noun} yet. Add your own, or leave them blank.`
-                    : "Pick a model and its stock numbers fill in. Yours always win."
-                  : looked
-                    ? "Nothing on file for this car yet. Add your own, or leave them blank."
-                    : "Pick the year, make and model and the factory numbers fill in. Yours always win."}
-          </Text>
-        </View>
-        {kind === "ebike" ? (
-          <>
-            <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label="Peak power (kW)"
-                  value={f.motor_kw}
-                  onChangeText={set("motor_kw")}
-                  placeholder={phFig(ebike ? { ...ebike.motor_w, v: ebike.motor_w.v / 1000 } : null, 1)}
-                  keyboardType="decimal-pad"
-                  error={errors.motor_kw}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label="Battery (V)"
-                  value={f.battery_v}
-                  onChangeText={set("battery_v")}
-                  placeholder={phFig(ebike?.battery_v)}
-                  keyboardType="number-pad"
-                  maxLength={3}
-                  error={errors.battery_v}
-                />
-              </View>
-            </View>
-            <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label="Battery (Wh)"
-                  value={f.battery_wh}
-                  onChangeText={set("battery_wh")}
-                  placeholder={phFig(ebike?.battery_wh)}
-                  keyboardType="number-pad"
-                  error={errors.battery_wh}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label="Weight (lb)"
-                  value={f.baseline_weight_lb}
-                  onChangeText={set("baseline_weight_lb")}
-                  placeholder={phFig(ebike?.weight_lb)}
-                  keyboardType="decimal-pad"
-                  error={errors.baseline_weight_lb}
-                />
-              </View>
-            </View>
-            <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label="Range (mi)"
-                  value={f.range_mi}
-                  onChangeText={set("range_mi")}
-                  placeholder={phFig(ebike?.range_mi)}
-                  keyboardType="decimal-pad"
-                  error={errors.range_mi}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label="Top speed (mph)"
-                  value={f.top_speed_mph}
-                  onChangeText={set("top_speed_mph")}
-                  placeholder={phFig(ebike?.top_speed_mph)}
-                  keyboardType="decimal-pad"
-                  error={errors.top_speed_mph}
-                />
-              </View>
-            </View>
-          </>
-        ) : (
-          <>
-            <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label="Power (hp)"
-                  value={f.baseline_hp}
-                  onChangeText={set("baseline_hp")}
-                  placeholder={ph(spec?.hp) ?? phFig(moto?.hp)}
-                  keyboardType="decimal-pad"
-                  error={errors.baseline_hp}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label="Torque (lb-ft)"
-                  value={f.baseline_torque_lbft}
-                  onChangeText={set("baseline_torque_lbft")}
-                  placeholder={ph(spec?.torque_lbft) ?? phFig(moto?.torque_lbft)}
-                  keyboardType="decimal-pad"
-                  error={errors.baseline_torque_lbft}
-                />
-              </View>
-            </View>
-            <View style={styles.row}>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label="Weight (lb)"
-                  value={f.baseline_weight_lb}
-                  onChangeText={set("baseline_weight_lb")}
-                  placeholder={ph(spec?.weight_lb) ?? phFig(moto?.weight_lb)}
-                  keyboardType="decimal-pad"
-                  error={errors.baseline_weight_lb}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <TextField
-                  label="0–60 (s)"
-                  value={f.baseline_zero_to_sixty_s}
-                  onChangeText={set("baseline_zero_to_sixty_s")}
-                  placeholder={ph(spec?.zero_to_sixty_s, 1) ?? phFig(moto?.zero_to_sixty_s, 1)}
-                  keyboardType="decimal-pad"
-                  error={errors.baseline_zero_to_sixty_s}
-                />
-              </View>
-            </View>
-          </>
-        )}
-      </View>
-      <View style={styles.section}>
-        <Text variant="section" accessibilityRole="header">
-          Ownership
-        </Text>
+        <Text variant="section" accessibilityRole="header">{`The ${noun}`}</Text>
+        <YearField
+          label="Year"
+          required
+          value={f.year}
+          onChange={set("year")}
+          min={1886}
+          max={new Date().getFullYear() + 1}
+          start={new Date().getFullYear() - 10}
+          error={errors.year}
+        />
+        <SelectField
+          label={kind === "ebike" ? "Brand" : "Make"}
+          required
+          value={f.make}
+          options={makeList}
+          onChange={(v) => {
+            const hit = kind === "car" ? (makes?.find((m) => m.name.toLowerCase() === v.toLowerCase()) ?? null) : null;
+            set("make")(v.slice(0, 50));
+            setPickedMake(hit);
+            if (v !== f.make) {
+              set("model")("");
+              setPickedModel(null);
+              // straight on to the model list once there's a year to look it up by
+              if (/^\d{4}$/.test(f.year)) setOpenModel((n) => n + 1);
+            }
+          }}
+          placeholder={kind === "ebike" ? "Choose brand" : "Choose make"}
+          searchPlaceholder={kind === "ebike" ? "Search brands, or type your own" : "Search makes, or type your own"}
+          hint={
+            // the pitch page can never reach NHTSA, so there the popular list is simply the list
+            lookupDown && !config.demoMode && kind === "car"
+              ? "Full make list unavailable right now. Popular makes are listed; you can type any make."
+              : null
+          }
+          error={errors.make}
+        />
+        <SelectField
+          label="Model"
+          required
+          value={f.model}
+          options={modelList}
+          onChange={(v) => {
+            set("model")(v.slice(0, 50));
+            setPickedModel(models.find((m) => m.name.toLowerCase() === v.toLowerCase()) ?? null);
+          }}
+          placeholder="Choose model"
+          searchPlaceholder="Search models, or type your own"
+          openSignal={openModel}
+          emptyText={
+            makeName && /^\d{4}$/.test(f.year)
+              ? modelsLoading
+                ? `Loading ${makeName} models for ${f.year}…`
+                : kind === "ebike"
+                  ? `No ${makeName} models listed. Type yours above.`
+                  : `No ${f.year} ${makeName} models listed. Type yours above.`
+              : `Pick a year and ${kind === "ebike" ? "brand" : "make"} first, or type your model.`
+          }
+          hint={
+            modelKey && modelNames.length
+              ? kind === "ebike"
+                ? `${modelNames.length} ${makeName} ${modelNames.length === 1 ? "model" : "models"} in the starter list`
+                : `${modelNames.length} ${f.year} ${makeName} ${modelNames.length === 1 ? "model" : "models"}`
+              : null
+          }
+          error={errors.model}
+        />
         <View style={styles.row}>
           <View style={{ flex: 1 }}>
             <TextField
-              label="Odometer"
-              value={f.odometer}
-              onChangeText={set("odometer")}
-              keyboardType="number-pad"
-              error={errors.odometer}
+              label="Trim"
+              value={f.trim_level}
+              onChangeText={set("trim_level")}
+              maxLength={50}
+              placeholder={kind === "car" ? "Premium" : kind === "motorcycle" ? "ABS" : "Street"}
+              error={errors.trim_level}
             />
           </View>
-          <View style={styles.unit}>
-            <Segmented label="Odometer unit" options={UNITS} value={unit} onChange={setUnit} />
+          <View style={{ flex: 1 }}>
+            <TextField
+              label="Build name"
+              value={f.nickname}
+              onChangeText={set("nickname")}
+              maxLength={60}
+              placeholder={kind === "car" ? "Weekend Warrior" : kind === "motorcycle" ? "Canyon Carver" : "Trail Bee"}
+              error={errors.nickname}
+            />
           </View>
         </View>
-        {hasVin(kind) ? (
-          <TextField
-            label="VIN"
-            value={f.vin}
-            onChangeText={(t) => {
-              set("vin")(t.toUpperCase());
-              setVinNote(null);
-            }}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={17}
-            hint="Private. Never shown on public pages. Fill in from VIN asks NHTSA's free public decoder, from your phone."
-            error={errors.vin}
-          />
-        ) : (
-          // an e-moto's VIN or frame number, stamped by the steering head. Proves it's yours if it's ever stolen
-          <TextField
-            label="VIN or frame number"
-            value={f.frame_serial}
-            onChangeText={(t) => set("frame_serial")(t.toUpperCase())}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={40}
-            hint="Private. Stamped on the frame by the steering head. E-motos get stolen a lot: police and insurers ask for this."
-            error={errors.frame_serial}
-          />
-        )}
-        {hasVin(kind) && isVinShape(f.vin) ? (
-          <View style={{ alignSelf: "flex-start" }}>
-            <Button
-              title="Fill in from VIN"
-              variant="secondary"
-              loading={decoding}
-              accessibilityLabel="Fill in the year, make, model and trim from the VIN"
-              onPress={() => void fillFromVin()}
-            />
+        {kind === "ebike" ? (
+          <View style={{ gap: space.xs }}>
+            <Text variant="label">Road use</Text>
+            <Segmented label="Road use" options={ROAD_USE} value={roadShown} onChange={setRoad} />
+            <Text variant="caption" muted>
+              {roadShown === "street"
+                ? "Plated and insured for the road, with lights, mirrors and a horn."
+                : roadShown === "offroad"
+                  ? "Trails and private land only. Most e-motos ship this way."
+                  : "Most e-motos are sold off-road only; some come plated, and some owners plate theirs."}
+              {!road && ebike ? (ebike.street_legal.est ? " (our estimate for this model)" : " (as sold)") : ""}
+            </Text>
           </View>
         ) : null}
-        {vinNote ? <Text variant="caption">{vinNote}</Text> : null}
-        <TextField
-          label="Notes"
-          value={f.description}
-          onChangeText={set("description")}
-          maxLength={2000}
-          multiline
-          error={errors.description}
-        />
+      </View>
+
+      <View style={styles.group}>
+        {/* nothing to say until there's a model to look up */}
+        {f.model.trim() ? (
+          <View style={styles.status} accessibilityLiveRegion="polite">
+            {spec || starter ? <CheckIcon color={color.accent} /> : null}
+            <Text variant="caption" muted={!(spec || starter)} style={{ flex: 1 }}>
+              {spec
+                ? `From the factory: ${spec.label}. Blank boxes use these.`
+                : starter
+                  ? `${starterLabel(starter)}: ${starterSummary(starter)}. Blank boxes use these.`
+                  : kind !== "car"
+                    ? f.model.trim()
+                      ? `Nothing on file for this ${noun} yet. Add your own, or leave them blank.`
+                      : "Pick a model and its stock numbers fill in. Yours always win."
+                    : looked
+                      ? "Nothing on file for this car yet. Add your own, or leave them blank."
+                      : "Pick the year, make and model and the factory numbers fill in. Yours always win."}
+            </Text>
+          </View>
+        ) : null}
+        <Disclosure
+          title="Stock numbers"
+          detail={
+            spec || starter ? "Filled in for you. Change any that are off." : "Power, weight and more, if you know them"
+          }
+          open={showStock}
+          onToggle={setShowStock}
+        >
+          {kind === "motorcycle" ? (
+            <TextField
+              label="Engine size (cc)"
+              value={f.engine_cc}
+              onChangeText={set("engine_cc")}
+              placeholder={phFig(moto?.engine_cc)}
+              keyboardType="number-pad"
+              maxLength={5}
+              error={errors.engine_cc}
+            />
+          ) : null}
+          {kind === "ebike" ? (
+            <>
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label="Peak power (kW)"
+                    value={f.motor_kw}
+                    onChangeText={set("motor_kw")}
+                    placeholder={phFig(ebike ? { ...ebike.motor_w, v: ebike.motor_w.v / 1000 } : null, 1)}
+                    keyboardType="decimal-pad"
+                    error={errors.motor_kw}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label="Battery (V)"
+                    value={f.battery_v}
+                    onChangeText={set("battery_v")}
+                    placeholder={phFig(ebike?.battery_v)}
+                    keyboardType="number-pad"
+                    maxLength={3}
+                    error={errors.battery_v}
+                  />
+                </View>
+              </View>
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label="Battery (Wh)"
+                    value={f.battery_wh}
+                    onChangeText={set("battery_wh")}
+                    placeholder={phFig(ebike?.battery_wh)}
+                    keyboardType="number-pad"
+                    error={errors.battery_wh}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label="Weight (lb)"
+                    value={f.baseline_weight_lb}
+                    onChangeText={set("baseline_weight_lb")}
+                    placeholder={phFig(ebike?.weight_lb)}
+                    keyboardType="decimal-pad"
+                    error={errors.baseline_weight_lb}
+                  />
+                </View>
+              </View>
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label="Range (mi)"
+                    value={f.range_mi}
+                    onChangeText={set("range_mi")}
+                    placeholder={phFig(ebike?.range_mi)}
+                    keyboardType="decimal-pad"
+                    error={errors.range_mi}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label="Top speed (mph)"
+                    value={f.top_speed_mph}
+                    onChangeText={set("top_speed_mph")}
+                    placeholder={phFig(ebike?.top_speed_mph)}
+                    keyboardType="decimal-pad"
+                    error={errors.top_speed_mph}
+                  />
+                </View>
+              </View>
+            </>
+          ) : (
+            <>
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label="Power (hp)"
+                    value={f.baseline_hp}
+                    onChangeText={set("baseline_hp")}
+                    placeholder={ph(spec?.hp) ?? phFig(moto?.hp)}
+                    keyboardType="decimal-pad"
+                    error={errors.baseline_hp}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label="Torque (lb-ft)"
+                    value={f.baseline_torque_lbft}
+                    onChangeText={set("baseline_torque_lbft")}
+                    placeholder={ph(spec?.torque_lbft) ?? phFig(moto?.torque_lbft)}
+                    keyboardType="decimal-pad"
+                    error={errors.baseline_torque_lbft}
+                  />
+                </View>
+              </View>
+              <View style={styles.row}>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label="Weight (lb)"
+                    value={f.baseline_weight_lb}
+                    onChangeText={set("baseline_weight_lb")}
+                    placeholder={ph(spec?.weight_lb) ?? phFig(moto?.weight_lb)}
+                    keyboardType="decimal-pad"
+                    error={errors.baseline_weight_lb}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <TextField
+                    label="0–60 (s)"
+                    value={f.baseline_zero_to_sixty_s}
+                    onChangeText={set("baseline_zero_to_sixty_s")}
+                    placeholder={ph(spec?.zero_to_sixty_s, 1) ?? phFig(moto?.zero_to_sixty_s, 1)}
+                    keyboardType="decimal-pad"
+                    error={errors.baseline_zero_to_sixty_s}
+                  />
+                </View>
+              </View>
+            </>
+          )}
+        </Disclosure>
+        <Disclosure
+          title={
+            initial && hasVin(kind)
+              ? "Odometer, VIN and notes"
+              : hasVin(kind)
+                ? "Odometer and notes"
+                : "Odometer, frame number and notes"
+          }
+          detail={owned.length ? owned.join(" · ") : "The odometer turns on mileage reminders"}
+          open={showOwner}
+          onToggle={setShowOwner}
+        >
+          <View style={styles.row}>
+            <View style={{ flex: 1 }}>
+              <TextField
+                label="Odometer"
+                value={f.odometer}
+                onChangeText={set("odometer")}
+                keyboardType="number-pad"
+                error={errors.odometer}
+              />
+            </View>
+            <View style={styles.unit}>
+              <Segmented label="Odometer unit" options={UNITS} value={unit} onChange={setUnit} />
+            </View>
+          </View>
+          {!hasVin(kind) ? (
+            // an e-moto's VIN or frame number, stamped by the steering head. Proves it's yours if it's ever stolen
+            <TextField
+              label="VIN or frame number"
+              value={f.frame_serial}
+              onChangeText={(t) => set("frame_serial")(t.toUpperCase())}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              maxLength={40}
+              hint="Private. Stamped on the frame by the steering head. E-motos get stolen a lot: police and insurers ask for this."
+              error={errors.frame_serial}
+            />
+          ) : initial ? (
+            vinBlock
+          ) : null}
+          <TextField
+            label="Notes"
+            value={f.description}
+            onChangeText={set("description")}
+            maxLength={2000}
+            multiline
+            error={errors.description}
+          />
+        </Disclosure>
       </View>
 
       {children}
@@ -715,6 +769,7 @@ export function VehicleFormView({
   );
 }
 
+const STOCK_KEYS = /^(baseline_|motor_|battery_|range_mi|top_speed_mph|engine_cc)/;
 const UNITS = [
   { id: "mi", label: "mi" },
   { id: "km", label: "km" },
@@ -729,6 +784,7 @@ const styles = themed(() =>
     // sections sit further apart than the fields inside them, so the groups read without boxes or rules
     form: { gap: space.xl },
     section: { gap: space.md },
+    group: { gap: space.sm },
     preview: { gap: space.sm },
     art: { height: 150, borderRadius: radius.md },
     status: { flexDirection: "row", gap: space.xs, alignItems: "flex-start" },

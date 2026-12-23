@@ -38,6 +38,11 @@ export interface AuthState {
 
 export const AuthContext = createContext<AuthState | null>(null);
 
+/** Only a finished account is kept, so a stale copy can never send someone back through sign-up. */
+function keepProfile(p: UserRow | null) {
+  if (p?.username && (p.onboarding_completed_at || p.onboarding_skipped_at)) void cache.set(p.id, "me", p);
+}
+
 export function useAuth(): AuthState {
   const v = useContext(AuthContext);
   if (!v) throw new Error("useAuth must be used inside <AuthProvider>");
@@ -126,13 +131,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     const res = await profileService.getMine();
-    if (res.ok) setProfile(res.data);
+    if (!res.ok) return;
+    setProfile(res.data);
+    keepProfile(res.data);
   }, []);
 
   // profile: load once signed in and verified; retry briefly if the sign-up trigger hasn't landed yet
   useEffect(() => {
     if (status !== "signedIn" || !user?.emailVerified) return;
     let alive = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const userId = user.id;
     retries.current = 0;
     const load = async () => {
       const res = await profileService.getMine();
@@ -142,11 +151,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTimeout(load, 800);
         return;
       }
-      setProfile(res.ok ? res.data : null);
+      if (res.ok) {
+        setProfile(res.data);
+        keepProfile(res.data);
+        return;
+      }
+      // no signal: the copy on this phone opens the app (the garage has its own), and this keeps trying (D-88)
+      const hit = await cache.get<UserRow>(userId, "me");
+      if (!alive) return;
+      setProfile((p) => p ?? hit?.data ?? null);
+      again = setTimeout(load, 5000);
     };
     void load();
     return () => {
       alive = false;
+      clearTimeout(again);
     };
   }, [status, user?.id, user?.emailVerified]);
 

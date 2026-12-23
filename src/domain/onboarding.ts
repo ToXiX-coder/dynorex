@@ -1,4 +1,4 @@
-/** Build-goal cards for onboarding step 3 (handoff spec 5.3). Order matters: Just Browsing is last. */
+/** Build-goal cards for the last onboarding step (handoff spec 5.3). Order matters: Just Browsing is last. */
 export const BUILD_GOALS = [
   {
     id: "daily_driver",
@@ -23,8 +23,8 @@ export const BUILD_GOALS = [
 export type BuildGoalId = (typeof BUILD_GOALS)[number]["id"];
 export type GoalIcon = (typeof BUILD_GOALS)[number]["icon"];
 
+/** `saved` is what onboarding_step records when someone skips there (the database allows 0 to 3; D-88) */
 export const ONBOARDING_STEPS = [
-  { step: 1, title: "What do you drive?" },
-  { step: 2, title: "Show it off" },
-  { step: 3, title: "What's the goal?" },
+  { step: 1, title: "What do you drive?", saved: 1 },
+  { step: 2, title: "What's the goal?", saved: 3 },
 ] as const;

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { SignedImage } from "@/components/build/SignedImage";
 import { UploadList } from "@/components/build/UploadList";
 import { Button } from "@/components/buttons/Button";
-import { InlineError } from "@/components/feedback/Inline";
+import { ConfirmModal, InlineError } from "@/components/feedback/Inline";
 import { Text } from "@/components/Text";
 import type { ErrorKey } from "@/domain/copy/errors";
 import { pickReceipt } from "@/features/receipts/coverStore";
@@ -21,6 +21,7 @@ const MAX = 4;
 export function Receipts({ vehicleId, item }: { vehicleId: string; item: ReceiptFor }) {
   const [all, setAll] = useState<ReceiptRow[]>([]);
   const [error, setError] = useState<ErrorKey | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const refresh = useCallback(() => setReload((n) => n + 1), []);
   const uploads = usePhotoUploads(refresh);
@@ -51,10 +52,7 @@ export function Receipts({ vehicleId, item }: { vehicleId: string; item: Receipt
                 accessibilityRole="button"
                 accessibilityLabel={`Remove receipt ${i + 1}`}
                 hitSlop={8}
-                onPress={async () => {
-                  const res = await recordsService.removeReceipt(r.id);
-                  if (res.ok) refresh();
-                }}
+                onPress={() => setRemoving(r.id)}
                 style={styles.remove}
               >
                 <Text style={{ color: color.text, fontWeight: "800" }}>×</Text>
@@ -82,6 +80,20 @@ export function Receipts({ vehicleId, item }: { vehicleId: string; item: Receipt
         </View>
       ) : null}
       {error ? <InlineError kind={error} /> : null}
+      <ConfirmModal
+        visible={removing !== null}
+        kind="deletePhoto"
+        onCancel={() => setRemoving(null)}
+        onConfirm={async () => {
+          const target = removing;
+          setRemoving(null);
+          if (!target) return;
+          setError(null);
+          const r = await recordsService.removeReceipt(target);
+          if (!r.ok) return setError(r.error.key);
+          refresh();
+        }}
+      />
       <UploadList items={uploads.items} onRetry={uploads.retry} onCancel={uploads.cancel} onDismiss={uploads.dismiss} />
     </View>
   );

@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { PageProblem } from "@/components/feedback/PageProblem";
 import { useEffect, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { Button } from "@/components/buttons/Button";
@@ -7,7 +8,7 @@ import { Card } from "@/components/cards/Card";
 import { ComingSoon } from "@/components/feedback/ComingSoon";
 import { InlineError, InlineNotice } from "@/components/feedback/Inline";
 import { ScreenMenu } from "@/components/feedback/ScreenMenu";
-import { ErrorState, LoadingState } from "@/components/feedback/States";
+import { LoadingState } from "@/components/feedback/States";
 import { DateField } from "@/components/forms/PickerFields";
 import { TextField } from "@/components/forms/TextField";
 import { ClubCrest } from "@/components/paddock/ClubCrest";
@@ -44,6 +45,7 @@ export default function BusinessScreen() {
   const [services, setServices] = useState<PublicBusinessService[]>([]);
   const [asking, setAsking] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
+  const [failed, setFailed] = useState<MappedError | null>(null);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -54,6 +56,10 @@ export default function BusinessScreen() {
     void load.then((r) => {
       if (!alive) return;
       const [b, s] = r ?? [];
+      const bad = b && !b.ok ? b.error : s && !s.ok ? s.error : null;
+      setFailed(bad);
+      // a failed refresh leaves the page as it was (D-88)
+      if (bad) return setBiz((x) => x ?? null);
       setBiz(b?.ok ? b.data : null);
       setServices(s?.ok ? s.data : []);
     });
@@ -66,12 +72,14 @@ export default function BusinessScreen() {
   if (biz === undefined) return <LoadingState label="Loading shop" />;
   if (biz === null)
     return (
-      <Screen>
-        <ErrorState
-          kind="pageNotFound"
-          onAction={() => (router.canGoBack() ? router.back() : router.replace("/paddock"))}
-        />
-      </Screen>
+      <PageProblem
+        error={failed}
+        fallback="/paddock"
+        onRetry={() => {
+          setBiz(undefined);
+          setReload((n) => n + 1);
+        }}
+      />
     );
   const mine = !!profile?.username && profile.username === biz.owner_username;
 
@@ -190,7 +198,14 @@ function RequestForm({ service, onDone }: { service: PublicBusinessService; onDo
   const [sentId, setSentId] = useState<string | null>(null);
 
   useEffect(() => {
-    void buildService.listVehicles(0).then((r) => r.ok && setCars(r.data));
+    void buildService.listVehicles(0).then((r) => {
+      if (!r.ok) return;
+      const mine = r.data.filter((v) => !v.sold_at);
+      setCars(mine);
+      // one vehicle: that's the one (tap it to leave it off)
+      const only = mine.length === 1 ? mine[0]! : null;
+      if (only) setVehicle(`${only.year} ${only.make} ${only.model}`);
+    });
   }, []);
 
   if (sentId)
@@ -221,9 +236,19 @@ function RequestForm({ service, onDone }: { service: PublicBusinessService; onDo
 
   return (
     <View style={{ gap: space.sm }}>
+      <TextField
+        label="What do you need"
+        required
+        value={message}
+        onChangeText={setMessage}
+        multiline
+        maxLength={1000}
+        error={messageError}
+        placeholder="What's done to the car, what you're after, questions"
+      />
       {cars.length ? (
         <View style={{ gap: space.xs }}>
-          <Text variant="label">Which car (optional)</Text>
+          <Text variant="label">Which vehicle (optional)</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
             {cars.map((c) => {
               const label = `${c.year} ${c.make} ${c.model}`;
@@ -246,16 +271,6 @@ function RequestForm({ service, onDone }: { service: PublicBusinessService; onDo
         min={ymd(today)}
         max={ymd(new Date(today.getTime() + 365 * 86_400_000))}
         hint="The shop confirms the actual time with you."
-      />
-      <TextField
-        label="What do you need"
-        required
-        value={message}
-        onChangeText={setMessage}
-        multiline
-        maxLength={1000}
-        error={messageError}
-        placeholder="What's done to the car, what you're after, questions"
       />
       <Text variant="caption" muted>
         The shop sees your username, the car you picked and this message. Your VIN and garage details stay private.

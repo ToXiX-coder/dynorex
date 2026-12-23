@@ -115,16 +115,19 @@ function WishlistInner() {
           hint="Optional"
           error={errors.price}
         />
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chips}
-          accessibilityLabel="Currency"
-        >
-          {CURRENCIES.map((c) => (
-            <Chip key={c} label={c} selected={currency === c} onPress={() => setCurrency(c)} />
-          ))}
-        </ScrollView>
+        {/* only once there's a price for it to belong to */}
+        {price.trim() ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+            accessibilityLabel="Currency"
+          >
+            {CURRENCIES.map((c) => (
+              <Chip key={c} label={c} selected={currency === c} onPress={() => setCurrency(c)} />
+            ))}
+          </ScrollView>
+        ) : null}
         {add.error ? <InlineError kind={add.error.key} /> : null}
         <Button title="Add to wishlist" loading={add.busy} onPress={submit} />
       </Card>

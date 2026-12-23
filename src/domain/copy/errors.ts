@@ -245,6 +245,12 @@ export const ERROR_COPY = {
     actions: ["Delete", "Cancel"],
     destructive: true,
   },
+  takeDownPost: {
+    title: "Take down this post?",
+    body: "It leaves the club for everyone. You can't undo this.",
+    actions: ["Take Down", "Cancel"],
+    destructive: true,
+  },
   deleteClub: {
     title: "Delete this club?",
     body: "Members lose access to its posts. You can't undo this.",
@@ -338,6 +344,25 @@ export const ERROR_COPY = {
     title: "Already confirmed",
     body: "The shop has confirmed this version of the entry.",
     actions: ["OK"],
+  },
+  // D-88: one tap on Delete used to be enough
+  deleteDyno: {
+    title: "Delete this dyno result?",
+    body: "Its sheet photo goes too. You can't undo this.",
+    actions: ["Delete", "Cancel"],
+    destructive: true,
+  },
+  deletePhoto: {
+    title: "Remove this photo?",
+    body: "You can't undo this.",
+    actions: ["Remove", "Cancel"],
+    destructive: true,
+  },
+  deleteLap: {
+    title: "Delete this lap?",
+    body: "You can't undo this.",
+    actions: ["Delete", "Cancel"],
+    destructive: true,
   },
   deleteMaintenance: {
     title: "Delete this record?",

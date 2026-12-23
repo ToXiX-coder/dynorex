@@ -1,9 +1,11 @@
 import { router, useFocusEffect } from "expo-router";
+import { PageProblem } from "@/components/feedback/PageProblem";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { Button } from "@/components/buttons/Button";
 import { Chip } from "@/components/buttons/Chip";
 import { Card } from "@/components/cards/Card";
+import { Disclosure } from "@/components/Disclosure";
 import { ConfirmModal, InlineError, InlineNotice } from "@/components/feedback/Inline";
 import { LoadingState } from "@/components/feedback/States";
 import { FieldError, TextField } from "@/components/forms/TextField";
@@ -21,6 +23,7 @@ import {
   type ServiceDraft,
   type ServiceErrors,
 } from "@/domain/services";
+import { categoryForModName } from "@/domain/catalog";
 import { MOD_CATEGORIES } from "@/domain/validation/build";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { SignInPrompt } from "@/features/auth/SignInPrompt";
@@ -51,15 +54,22 @@ export default function YourBusiness() {
   const [draft, setDraft] = useState<BusinessDraft | null>(null);
   const [errors, setErrors] = useState<BusinessErrors>({});
   const [error, setError] = useState<MappedError | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [showMore, setShowMore] = useState(false);
+  const [showPage, setShowPage] = useState(false);
+  const [failed, setFailed] = useState<MappedError | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const load = useCallback(() => {
     void Promise.all([servicesService.myBusiness(), servicesService.myServices()]).then(([b, s]) => {
-      const row = b.ok ? b.data : null;
+      // never offer "Create business page" to someone whose page just didn't load (D-88)
+      if (!b.ok) return setFailed(b.error);
+      if (!s.ok) return setFailed(s.error);
+      setFailed(null);
+      const row = b.data;
       setBiz(row);
-      setServices(s.ok ? s.data : []);
+      setServices(s.data);
       setDraft((d) => d ?? toDraft(row, profile?.general_location ?? ""));
     });
   }, [profile?.general_location]);
@@ -72,14 +82,18 @@ export default function YourBusiness() {
         <SignInPrompt message="Sign in to list your business" />
       </Screen>
     );
+  if (failed && biz === undefined) return <PageProblem error={failed} onRetry={load} fallback="/paddock" />;
   if (biz === undefined || !draft) return <LoadingState label="Loading your business" />;
 
   const set = (patch: Partial<BusinessDraft>) => setDraft({ ...draft, ...patch });
   const save = async () => {
     setError(null);
-    setSaved(false);
+    setSaved(null);
     const v = validateBusiness(draft);
-    if (!v.ok) return setErrors(v.errors);
+    if (!v.ok) {
+      if (v.errors.about || v.errors.website || v.errors.phone) setShowMore(true); // they may be folded away
+      return setErrors(v.errors);
+    }
     setErrors({});
     setBusy(true);
     const r = biz
@@ -90,20 +104,13 @@ export default function YourBusiness() {
       if (r.error.key === "businessNameTaken") return setErrors({ name: "Another business uses that name" });
       return setError(r.error);
     }
-    setSaved(true);
+    setSaved(biz ? "Saved" : "Your page is up. Add your services next.");
+    setShowPage(false);
     load();
   };
 
-  return (
-    <Screen>
-      {!biz ? (
-        <Text>
-          Run a shop, detailing business or mobile mechanic service? Make a page so drivers can find you in Paddock and
-          send requests.
-        </Text>
-      ) : (
-        <Button title="View your public page" variant="secondary" onPress={() => router.push(`/business/${biz.id}`)} />
-      )}
+  const form = (
+    <>
       <TextField
         label="Business name"
         required
@@ -122,55 +129,69 @@ export default function YourBusiness() {
         error={errors.location}
         placeholder="Sample City"
       />
-      <TextField
-        label="About (optional)"
-        value={draft.about}
-        onChangeText={(about) => set({ about })}
-        multiline
-        maxLength={2000}
-        error={errors.about}
-        placeholder="What you work on, hours, how to find you"
-      />
-      <View style={{ gap: space.xs }}>
-        <Text variant="label">Specialties</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
-          {MOD_CATEGORIES.map((c) => {
-            const on = draft.specialties.includes(c.id);
-            return (
-              <Chip
-                key={c.id}
-                label={c.label}
-                selected={on}
-                onPress={() =>
-                  set({
-                    specialties: on ? draft.specialties.filter((x) => x !== c.id) : [...draft.specialties, c.id],
-                  })
-                }
-              />
-            );
-          })}
+      <Disclosure
+        title="About, specialties and contact"
+        detail={
+          [
+            draft.about.trim() ? "About" : null,
+            draft.specialties.length ? draft.specialties.map(categoryLabel).join(", ") : null,
+            draft.website.trim() || null,
+            draft.phone.trim() || null,
+          ]
+            .filter(Boolean)
+            .join(" · ") || "Optional. Add them now or later."
+        }
+        open={showMore}
+        onToggle={setShowMore}
+      >
+        <TextField
+          label="About (optional)"
+          value={draft.about}
+          onChangeText={(about) => set({ about })}
+          multiline
+          maxLength={2000}
+          error={errors.about}
+          placeholder="What you work on, hours, how to find you"
+        />
+        <View style={{ gap: space.xs }}>
+          <Text variant="label">Specialties</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
+            {MOD_CATEGORIES.map((c) => {
+              const on = draft.specialties.includes(c.id);
+              return (
+                <Chip
+                  key={c.id}
+                  label={c.label}
+                  selected={on}
+                  onPress={() =>
+                    set({
+                      specialties: on ? draft.specialties.filter((x) => x !== c.id) : [...draft.specialties, c.id],
+                    })
+                  }
+                />
+              );
+            })}
+          </View>
         </View>
-      </View>
-      <TextField
-        label="Website (optional, shown publicly)"
-        value={draft.website}
-        onChangeText={(website) => set({ website })}
-        autoCapitalize="none"
-        keyboardType="url"
-        error={errors.website}
-        placeholder="sample-speed-shop.com"
-      />
-      <TextField
-        label="Business phone (optional, shown publicly)"
-        value={draft.phone}
-        onChangeText={(phone) => set({ phone })}
-        keyboardType="phone-pad"
-        error={errors.phone}
-        placeholder="+1 555 0100"
-        hint="Only add a number you're happy for anyone to see. Requests in the app work without it."
-      />
-      {error ? <InlineError kind={error.key} /> : null}
-      {saved ? <InlineNotice title={biz ? "Saved" : "Your page is up"} /> : null}
+        <TextField
+          label="Website (optional, shown publicly)"
+          value={draft.website}
+          onChangeText={(website) => set({ website })}
+          autoCapitalize="none"
+          keyboardType="url"
+          error={errors.website}
+          placeholder="sample-speed-shop.com"
+        />
+        <TextField
+          label="Business phone (optional, shown publicly)"
+          value={draft.phone}
+          onChangeText={(phone) => set({ phone })}
+          keyboardType="phone-pad"
+          error={errors.phone}
+          placeholder="+1 555 0100"
+          hint="Only add a number you're happy for anyone to see. Requests in the app work without it."
+        />
+      </Disclosure>
       <Button
         title={biz ? "Save changes" : "Create business page"}
         fullWidth
@@ -181,9 +202,26 @@ export default function YourBusiness() {
         Your page is public. Dynorex doesn&apos;t verify shops by default; staff can add a VERIFIED tag after confirming
         a business is real.
       </Text>
+    </>
+  );
 
+  return (
+    <Screen>
+      {!biz ? (
+        <Text>
+          Run a shop, detailing business or mobile mechanic service? Make a page so drivers can find you in Paddock and
+          send requests.
+        </Text>
+      ) : (
+        <Button title="View your public page" variant="secondary" onPress={() => router.push(`/business/${biz.id}`)} />
+      )}
+      {error ? <InlineError kind={error.key} /> : null}
+      {saved ? <InlineNotice title={saved} /> : null}
+      {biz ? null : form}
       {biz ? (
         <>
+          {/* what a shop comes back for, first: jobs to confirm, then the service menu; the page itself last */}
+          <ShopInbox />
           <SectionHeader>Your services</SectionHeader>
           <Text variant="caption" muted>{`${services.length} of ${MAX_SERVICES}`}</Text>
           {services.map((s) => (
@@ -192,7 +230,15 @@ export default function YourBusiness() {
           {services.length < MAX_SERVICES ? (
             <ServiceEditor businessId={biz.id} service={null} onChanged={load} />
           ) : null}
-          <ShopInbox />
+          <SectionHeader>Your page</SectionHeader>
+          <Disclosure
+            title="Page details"
+            detail={`${biz.name} · ${biz.location_text}`}
+            open={showPage}
+            onToggle={setShowPage}
+          >
+            {form}
+          </Disclosure>
           <Button title="Delete business page" variant="destructive" onPress={() => setConfirmDelete(true)} />
           <ConfirmModal
             visible={confirmDelete}
@@ -225,6 +271,7 @@ function ServiceEditor({
   onChanged: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [picked, setPicked] = useState(Boolean(service));
   const [draft, setDraft] = useState<ServiceDraft>(
     service
       ? {
@@ -261,12 +308,14 @@ function ServiceEditor({
             loading={busy}
             onPress={async () => {
               setBusy(true);
-              await servicesService.deleteService(service.id);
+              const r = await servicesService.deleteService(service.id);
               setBusy(false);
+              if (!r.ok) return setError(r.error);
               onChanged();
             }}
           />
         </View>
+        {error ? <InlineError kind={error.key} /> : null}
       </Card>
     ) : (
       <Button title="Add a service" onPress={() => setEditing(true)} />
@@ -285,7 +334,10 @@ function ServiceEditor({
     setBusy(false);
     if (!r.ok) return setError(r.error);
     setEditing(false);
-    if (!service) setDraft(EMPTY_SERVICE);
+    if (!service) {
+      setDraft(EMPTY_SERVICE);
+      setPicked(false);
+    }
     onChanged();
   };
 
@@ -295,7 +347,10 @@ function ServiceEditor({
         label="Service"
         required
         value={draft.name}
-        onChangeText={(name) => set({ name })}
+        onChangeText={(name) =>
+          // the category follows the name until you pick one
+          set(picked ? { name } : { name, category: categoryForModName(name) ?? draft.category })
+        }
         maxLength={80}
         error={errors.name}
         placeholder="Dyno tune"
@@ -308,7 +363,10 @@ function ServiceEditor({
               key={c.id}
               label={c.label}
               selected={draft.category === c.id}
-              onPress={() => set({ category: c.id })}
+              onPress={() => {
+                setPicked(true);
+                set({ category: c.id });
+              }}
             />
           ))}
         </View>

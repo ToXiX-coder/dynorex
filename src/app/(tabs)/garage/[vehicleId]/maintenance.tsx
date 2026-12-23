@@ -4,6 +4,7 @@ import { Pressable, type ScrollView, View } from "react-native";
 import { Button } from "@/components/buttons/Button";
 import { Chip } from "@/components/buttons/Chip";
 import { Card } from "@/components/cards/Card";
+import { Disclosure } from "@/components/Disclosure";
 import { ConfirmModal, InlineError, InlineNotice } from "@/components/feedback/Inline";
 import { EmptyState, LoadingState } from "@/components/feedback/States";
 import { DateField } from "@/components/forms/PickerFields";
@@ -23,6 +24,7 @@ import {
 import { kindNoun, kindOf, type VehicleKind } from "@/domain/vehicleKind";
 import { parsePrice, priceText } from "@/domain/shop";
 import { MASK, useMoney } from "@/features/garage/moneyPrivacy";
+import { recordDate } from "@/domain/record";
 import { dayText, localToday } from "@/domain/when";
 import { icsFileName, serviceIcs } from "@/domain/calendar";
 import { shareIcs } from "@/features/paddock/addToCalendar";
@@ -47,10 +49,21 @@ const today = () => localToday();
 /**
  * A car's maintenance log: what was done and when, and what's due next by date and/or mileage. Private to the
  * owner. Due dates become reminders on this phone (9 am that day); the "Due" list works everywhere.
+ * Logging a common job is two taps (D-88): the job, then Log it. Today's date, the mileage on file and the next due
+ * date fill themselves in; the receipt photo is offered right after saving.
  */
 export default function Maintenance() {
   // `new=1` (from the + button) opens straight on the form
-  const { vehicleId, new: startNew } = useLocalSearchParams<{ vehicleId: string; new?: string }>();
+  // `job` and `by`: what a shop just finished, from its request (D-88); used once, for the form this opened with
+  const {
+    vehicleId,
+    new: startNew,
+    job,
+    by,
+  } = useLocalSearchParams<{ vehicleId: string; new?: string; job?: string; by?: string }>();
+  const [fromShop, setFromShop] = useState(() =>
+    typeof job === "string" ? { title: job.slice(0, 80), by: typeof by === "string" ? by.slice(0, 80) : "" } : null,
+  );
   const id = String(vehicleId);
   const [vehicle, setVehicle] = useState<VehicleRow | null>(null);
   const { masked } = useMoney();
@@ -60,6 +73,8 @@ export default function Maintenance() {
   const [editing, setEditing] = useState<MaintenanceRecord | "new" | { redo: MaintenanceRecord } | null>(
     startNew === "1" ? "new" : null,
   );
+  // what was just logged: says so, and takes its receipt without hunting for it in the history
+  const [logged, setLogged] = useState<Logged | null>(null);
   const scroll = useRef<ScrollView>(null);
 
   const load = useCallback(() => {
@@ -83,10 +98,12 @@ export default function Maintenance() {
   const noun = kindNoun(kindOf(vehicle));
   // "Log again" sits on the newest record of each job only; older ones are history
   const newest = new Set(latestPerJob(records ?? []).map((r) => r.id));
-  const again = (r: MaintenanceRecord) => {
-    setEditing({ redo: r });
+  const open = (e: NonNullable<typeof editing>) => {
+    setLogged(null);
+    setEditing(e);
     scroll.current?.scrollTo({ y: 0, animated: true });
   };
+  const again = (r: MaintenanceRecord) => open({ redo: r });
 
   return (
     <Screen onRefresh={load} scrollRef={scroll}>
@@ -107,15 +124,31 @@ export default function Maintenance() {
           odometer={odo}
           kind={kindOf(vehicle)}
           record={editing === "new" || "redo" in editing ? null : editing}
+          fromShop={editing === "new" ? fromShop : null}
           redo={editing !== "new" && "redo" in editing ? editing.redo : null}
-          onDone={() => {
+          onDone={(done) => {
             setEditing(null);
+            setFromShop(null);
+            setLogged(done ?? null);
             load();
           }}
         />
       ) : (
-        <Button title="Log maintenance" onPress={() => setEditing("new")} />
+        <Button title="Log maintenance" onPress={() => open("new")} />
       )}
+      {logged ? (
+        <>
+          <InlineNotice
+            title={logged.isNew ? `${logged.title} logged` : "Saved"}
+            body={
+              logged.remindersOff
+                ? "Reminders are off for Dynorex in your phone's settings, so check Coming up here."
+                : undefined
+            }
+          />
+          {logged.isNew ? <Receipts key={logged.id} vehicleId={id} item={{ maintenanceId: logged.id }} /> : null}
+        </>
+      ) : null}
 
       {due.length ? (
         <>
@@ -142,7 +175,7 @@ export default function Maintenance() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${r.title}, ${dayText(r.done_on)}${r.odometer !== null ? `, ${r.odometer} miles` : ""}. Edit`}
-            onPress={() => setEditing(r)}
+            onPress={() => open(r)}
             style={withPress({})}
           >
             <Card style={{ gap: 2 }}>
@@ -210,6 +243,9 @@ function CalendarButton({ record, car }: { record: MaintenanceRecord; car: strin
   );
 }
 
+/** what the form hands back after a save; nothing on Cancel or Delete */
+type Logged = { id: string; title: string; isNew: boolean; remindersOff: boolean };
+
 function RecordForm({
   vehicleId,
   vehicleName,
@@ -217,6 +253,7 @@ function RecordForm({
   kind,
   record,
   redo = null,
+  fromShop = null,
   onDone,
 }: {
   vehicleId: string;
@@ -227,20 +264,24 @@ function RecordForm({
   record: MaintenanceRecord | null;
   /** marking this due job done: a new record with its title, due dates suggested from today */
   redo?: MaintenanceRecord | null;
-  onDone: () => void;
+  fromShop?: { title: string; by: string } | null;
+  onDone: (done?: Logged) => void;
 }) {
-  const start = redo ? suggestNextDue(redo.title, today(), odometer, kind) : null;
-  const [title, setTitle] = useState(record?.title ?? redo?.title ?? "");
+  const [title, setTitle] = useState(record?.title ?? redo?.title ?? fromShop?.title ?? "");
   const [doneOn, setDoneOn] = useState(record?.done_on ?? today());
   const [odo, setOdo] = useState(record?.odometer?.toString() ?? odometer?.toString() ?? "");
   const [cost, setCost] = useState(
     record?.cost_minor != null ? (record.cost_minor / 100).toFixed(record.cost_minor % 100 ? 2 : 0) : "",
   );
-  const [notes, setNotes] = useState(record?.notes ?? "");
-  const [nextOn, setNextOn] = useState(record?.next_due_on ?? start?.next_due_on ?? "");
-  const [nextOdo, setNextOdo] = useState(
-    record?.next_due_odometer?.toString() ?? start?.next_due_odometer?.toString() ?? "",
-  );
+  const [notes, setNotes] = useState(record?.notes ?? (fromShop?.by ? `Done by ${fromShop.by}` : ""));
+  // next due follows the job, date and mileage as they change, until you set it yourself (null = not touched)
+  const [ownOn, setNextOn] = useState<string | null>(record ? (record.next_due_on ?? "") : null);
+  const [ownOdo, setNextOdo] = useState<string | null>(record ? (record.next_due_odometer?.toString() ?? "") : null);
+  const typical = suggestNextDue(title, doneOn, odo.trim() ? num(odo) : null, kind);
+  const nextOn = ownOn ?? typical.next_due_on ?? "";
+  const nextOdo = ownOdo ?? typical.next_due_odometer?.toString() ?? "";
+  const [showDue, setShowDue] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
   // D-74: an e-moto battery check carries two readings a buyer asks for first
   const [cycles, setCycles] = useState(record?.battery_cycles?.toString() ?? "");
   const [fullV, setFullV] = useState(record?.battery_full_v != null ? String(Number(record.battery_full_v)) : "");
@@ -250,14 +291,6 @@ function RecordForm({
   const [error, setError] = useState<MappedError | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-
-  const pick = (t: string) => {
-    setTitle(t);
-    const s = suggestNextDue(t, doneOn, num(odo), kind);
-    setNextOn(s.next_due_on ?? "");
-    setNextOdo(s.next_due_odometer?.toString() ?? "");
-  };
 
   const save = async () => {
     setError(null);
@@ -282,6 +315,7 @@ function RecordForm({
       e.cycles = "Use a whole number, 0 to 20,000";
     const v = batteryCheck && fullV.trim() ? num(fullV) : null;
     if (batteryCheck && fullV.trim() && (v === null || v < 10 || v > 900)) e.fullV = "Use 10 to 900 volts";
+    if (e.nextOn || e.nextOdo) setShowDue(true); // they may be folded away
     if (Object.keys(e).length) return setErrors(e);
     setErrors({});
     const input: MaintenanceInput = {
@@ -302,6 +336,7 @@ function RecordForm({
     setBusy(false);
     if (!r.ok) return setError(r.error);
     const recordId = record?.id ?? (r.data as string);
+    let remindersOff = false;
     if (input.next_due_on && remind && remindersSupported()) {
       const ok =
         (await allowReminders()) &&
@@ -315,12 +350,21 @@ function RecordForm({
             entity_id: vehicleId,
           },
         ));
-      if (!ok) setNote("Saved. Reminders are off for Dynorex in your phone's settings, so check the Due list here.");
+      remindersOff = !ok;
     } else await clearReminder(`maintenance:${recordId}`);
     // the job this replaces is history now: its reminder goes
     if (redo) await clearReminder(`maintenance:${redo.id}`);
-    onDone();
+    onDone({ id: recordId, title: t, isNew: !record, remindersOff });
   };
+
+  // folded, the rows still say what will be saved
+  const dueParts = [
+    nextOn ? recordDate(nextOn) : null,
+    nextOdo.trim() ? `${(num(nextOdo) ?? 0).toLocaleString()} mi` : null,
+  ].filter(Boolean);
+  const dueDetail = dueParts.length
+    ? `${dueParts.join(" or ")}${ownOn === null && ownOdo === null ? ", the usual interval" : ""}`
+    : "Not set. Add a date or mileage to get a heads-up.";
 
   return (
     <Card style={{ gap: space.md }}>
@@ -336,7 +380,7 @@ function RecordForm({
           {presetsFor(kind)
             .slice(0, 8)
             .map((p) => (
-              <Chip key={p.title} label={p.title} selected={title === p.title} onPress={() => pick(p.title)} />
+              <Chip key={p.title} label={p.title} selected={title === p.title} onPress={() => setTitle(p.title)} />
             ))}
         </View>
       ) : null}
@@ -350,13 +394,26 @@ function RecordForm({
         placeholder={kind === "ebike" ? "Chain clean and lube" : "Oil change"}
       />
       <DateField label="Done on" value={doneOn} onChange={setDoneOn} max={today()} />
-      <TextField
-        label="Odometer (miles)"
-        value={odo}
-        onChangeText={setOdo}
-        keyboardType="number-pad"
-        error={errors.odo}
-      />
+      <View style={{ flexDirection: "row", gap: space.sm, alignItems: "flex-start" }}>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label="Odometer (miles)"
+            value={odo}
+            onChangeText={setOdo}
+            keyboardType="number-pad"
+            error={errors.odo}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label="Cost ($, optional)"
+            value={cost}
+            onChangeText={setCost}
+            keyboardType="decimal-pad"
+            error={errors.cost}
+          />
+        </View>
+      </View>
       {batteryCheck ? (
         <View style={{ gap: space.xs }}>
           <View style={{ flexDirection: "row", gap: space.sm }}>
@@ -387,48 +444,43 @@ function RecordForm({
           </Text>
         </View>
       ) : null}
-      <TextField
-        label="Cost in dollars (optional)"
-        value={cost}
-        onChangeText={setCost}
-        keyboardType="decimal-pad"
-        error={errors.cost}
-      />
-      <TextField
-        label="Notes (optional)"
-        value={notes}
-        onChangeText={setNotes}
-        multiline
-        maxLength={1000}
-        placeholder="Brand, part numbers, who did it"
-      />
-      <Text variant="label">Next due (optional)</Text>
-      <Text variant="caption" muted>
-        Typical intervals fill in for common jobs. Your owner&apos;s manual wins: change them as needed.
-      </Text>
-      <DateField label="Next due date" value={nextOn} onChange={setNextOn} min={doneOn} error={errors.nextOn} />
-      <TextField
-        label="Next due at (miles)"
-        value={nextOdo}
-        onChangeText={setNextOdo}
-        keyboardType="number-pad"
-        error={errors.nextOdo}
-      />
-      {nextOn && remindersSupported() ? (
-        <Chip label="Remind me on this phone" selected={remind} onPress={() => setRemind(!remind)} />
-      ) : null}
-      {record ? (
-        <Receipts vehicleId={vehicleId} item={{ maintenanceId: record.id }} />
-      ) : (
+      <Disclosure inCard title="Next due" detail={dueDetail} open={showDue} onToggle={setShowDue}>
         <Text variant="caption" muted>
-          Log it first, then tap it in your history to add receipt photos.
+          Typical intervals fill in for common jobs. Your owner&apos;s manual wins: change them as needed.
         </Text>
-      )}
-      {note ? <InlineNotice title={note} /> : null}
+        <DateField label="Next due date" value={nextOn} onChange={setNextOn} min={doneOn} error={errors.nextOn} />
+        <TextField
+          label="Next due at (miles)"
+          value={nextOdo}
+          onChangeText={setNextOdo}
+          keyboardType="number-pad"
+          error={errors.nextOdo}
+        />
+        {nextOn && remindersSupported() ? (
+          <Chip label="Remind me on this phone" selected={remind} onPress={() => setRemind(!remind)} />
+        ) : null}
+      </Disclosure>
+      <Disclosure
+        inCard
+        title="Notes"
+        detail={notes.trim() || "Brand, part numbers, who did it"}
+        open={showNotes}
+        onToggle={setShowNotes}
+      >
+        <TextField
+          label="Notes (optional)"
+          value={notes}
+          onChangeText={setNotes}
+          multiline
+          maxLength={1000}
+          placeholder="Brand, part numbers, who did it"
+        />
+      </Disclosure>
+      {record ? <Receipts vehicleId={vehicleId} item={{ maintenanceId: record.id }} /> : null}
       {error ? <InlineError kind={error.key} /> : null}
       <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
         <Button title={record ? "Save" : "Log it"} loading={busy} onPress={() => void save()} />
-        <Button title="Cancel" variant="secondary" disabled={busy} onPress={onDone} />
+        <Button title="Cancel" variant="secondary" disabled={busy} onPress={() => onDone()} />
         {record ? (
           <Button title="Delete" variant="destructive" disabled={busy} onPress={() => setConfirmDelete(true)} />
         ) : null}

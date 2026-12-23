@@ -1,5 +1,5 @@
 import { a11yHidden } from "@/utils/a11y";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { AccessibilityInfo, Animated, StyleSheet, View } from "react-native";
 import { ERROR_COPY, type ErrorKey } from "@/domain/copy/errors";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
@@ -153,18 +153,6 @@ export function ComingSoonBadge() {
   );
 }
 
-/** Honest notice for screens whose real content arrives in a later phase. */
-export function PhaseNotice({ phase, children }: { phase: number; children: ReactNode }) {
-  return (
-    <View style={styles.notice} accessibilityRole="text">
-      <Text variant="label">{`Not built yet (Phase ${phase})`}</Text>
-      <Text variant="caption" muted>
-        {children}
-      </Text>
-    </View>
-  );
-}
-
 const styles = themed(() =>
   StyleSheet.create({
     center: { alignItems: "center", gap: space.md, padding: space.xl },
@@ -180,14 +168,6 @@ const styles = themed(() =>
       borderRadius: radius.sm,
       paddingHorizontal: space.xs,
       alignSelf: "flex-start",
-    },
-    notice: {
-      borderWidth: border.hairline,
-      borderStyle: "dashed",
-      borderColor: color.border,
-      borderRadius: radius.md,
-      padding: space.md,
-      gap: space.xxs,
     },
   }),
 );

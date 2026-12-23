@@ -1,7 +1,6 @@
-import { router } from "expo-router";
 import { useState } from "react";
 import { Button } from "@/components/buttons/Button";
-import { InlineError, InlineNotice } from "@/components/feedback/Inline";
+import { InlineError } from "@/components/feedback/Inline";
 import { LoadingState } from "@/components/feedback/States";
 import { TextField } from "@/components/forms/TextField";
 import { Screen } from "@/components/Screen";
@@ -10,9 +9,11 @@ import { fieldErrors, profileSchema } from "@/domain/validation/account";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { SignInPrompt } from "@/features/auth/SignInPrompt";
 import { profileService } from "@/features/profiles/profileService";
+import { backOr } from "@/components/navigation/stackOptions";
+import { haptic } from "@/services/haptics";
 import { useAction } from "@/hooks/useAction";
 
-/** "Saved" appears only after the server confirms. Location is general (city/region), never exact. */
+/** Saving goes back to your profile once the server confirms. Location is general (city/region), never exact. */
 export default function EditProfile() {
   const { status, profile, refreshProfile } = useAuth();
   const [form, setForm] = useState(() => ({
@@ -25,7 +26,6 @@ export default function EditProfile() {
         : String(profile.years_experience),
   }));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [saved, setSaved] = useState(false);
   const save = useAction(profileService.updateProfile);
 
   if (status !== "signedIn")
@@ -37,7 +37,6 @@ export default function EditProfile() {
   if (!profile) return <LoadingState label="Loading your profile" />;
 
   const set = (k: keyof typeof form) => (v: string) => {
-    setSaved(false);
     setForm((f) => ({ ...f, [k]: v }));
   };
 
@@ -77,7 +76,6 @@ export default function EditProfile() {
         error={errors.years_experience}
       />
       {save.error ? <InlineError kind={save.error.key} /> : null}
-      {saved ? <InlineNotice title="Saved" /> : null}
       <Button
         title="Save"
         loading={save.busy}
@@ -87,12 +85,13 @@ export default function EditProfile() {
           setErrors({});
           const r = await save.run(parsed.data);
           if (r?.ok) {
-            setSaved(true);
+            haptic.success();
             await refreshProfile();
+            backOr("/profile");
           }
         }}
       />
-      <Button title="Done" variant="secondary" onPress={() => router.back()} />
+      <Button title="Cancel" variant="secondary" disabled={save.busy} onPress={() => backOr("/profile")} />
     </Screen>
   );
 }

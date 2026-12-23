@@ -31,12 +31,13 @@ import { radius, space } from "@/theme/tokens";
  * In Progress mod, which stays off the Build Record until the owner finishes it.
  */
 export default function QuickLog() {
-  const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
+  // `job`: what a shop just finished, from its request (D-88)
+  const { vehicleId, job } = useLocalSearchParams<{ vehicleId: string; job?: string }>();
   const vid = String(vehicleId);
   const kind = useVehicleKind(vid);
   const { user } = useAuth();
   const online = useOnline();
-  const [line, setLine] = useState("");
+  const [line, setLine] = useState(typeof job === "string" ? job.slice(0, 120) : "");
   const [picked, setPicked] = useState<ModCategoryId | null>(null);
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
   const [photoError, setPhotoError] = useState<ErrorKey | null>(null);

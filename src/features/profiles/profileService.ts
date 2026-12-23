@@ -1,4 +1,5 @@
 import type { BuildGoalId } from "@/domain/onboarding";
+import type { VehicleKind } from "@/domain/vehicleKind";
 import type { ProfileInput } from "@/domain/validation/account";
 import { demoProfileService } from "@/demo/services";
 import { mapError, type MappedError } from "@/features/auth/errors";
@@ -106,13 +107,13 @@ const realProfileService = {
       );
     }),
 
-  /** Onboarding step 1 saves a real, PRIVATE vehicle with year/make/model. */
-  addFirstVehicle: (v: { year: number; make: string; model: string; nickname?: string | null }) =>
+  /** Onboarding step 1 saves a real, PRIVATE vehicle with its type and year/make/model. */
+  addFirstVehicle: (v: { kind: VehicleKind; year: number; make: string; model: string }) =>
     run(async () => {
       must(
         await sb()
           .from("vehicles")
-          .insert({ year: v.year, make: v.make, model: v.model, nickname: v.nickname ?? null, visibility: "private" })
+          .insert({ kind: v.kind, year: v.year, make: v.make, model: v.model, visibility: "private" })
           .select("id")
           .single(),
       );

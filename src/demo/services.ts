@@ -910,7 +910,7 @@ export const demoProfileService: ProfileServiceApi = {
   addFirstVehicle: (v) =>
     run(async () => {
       const r = await demoBuildService.createVehicle(
-        { year: v.year, make: v.make, model: v.model, nickname: v.nickname ?? null, visibility: "private" } as never,
+        { kind: v.kind, year: v.year, make: v.make, model: v.model, nickname: null, visibility: "private" } as never,
         newId(),
       );
       if (!r.ok) refuse(r.error.key);

@@ -53,6 +53,7 @@ const styles = themed(() =>
  */
 export default function BuildRecordPage() {
   const { token } = useLocalSearchParams<{ token: string }>();
+  const [retry, setRetry] = useState(0);
   const [rec, setRec] = useState<BuildRecord | null | undefined>(undefined);
   const [error, setError] = useState<MappedError | null>(null);
 
@@ -66,9 +67,18 @@ export default function BuildRecordPage() {
     return () => {
       alive = false;
     };
-  }, [token]);
+  }, [token, retry]);
 
-  if (error) return <ErrorState kind={error.key} />;
+  if (error)
+    return (
+      <ErrorState
+        kind={error.key}
+        onAction={() => {
+          setError(null);
+          setRetry((n) => n + 1);
+        }}
+      />
+    );
   if (rec === undefined) return <LoadingState label="Loading the Build Record" />;
   if (rec === null) return <ErrorState kind="historyGone" />;
 

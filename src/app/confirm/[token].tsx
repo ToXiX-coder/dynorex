@@ -2,6 +2,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/buttons/Button";
 import { Card } from "@/components/cards/Card";
+import { Disclosure } from "@/components/Disclosure";
 import { InlineError } from "@/components/feedback/Inline";
 import { LoadingState } from "@/components/feedback/States";
 import { TextField } from "@/components/forms/TextField";
@@ -17,7 +18,8 @@ import { space } from "@/theme/tokens";
 const CLOSED: Record<string, string> = {
   closed: "This link has already been used, or the owner made a new one.",
   expired: "This link has expired. Ask the customer to send a new one.",
-  changed: "The customer changed this entry after sending the link. Ask them for a new link so you see the current version.",
+  changed:
+    "The customer changed this entry after sending the link. Ask them for a new link so you see the current version.",
   not_allowed: "This job can't be confirmed through Dynorex.",
   not_found: "This link doesn't work. Check it was copied in full.",
 };
@@ -32,6 +34,7 @@ export default function ConfirmJobPage() {
   const [view, setView] = useState<LinkView | null>(null);
   const [error, setError] = useState<MappedError | null>(null);
   const [form, setForm] = useState({ shopName: "", shopCity: "", odometer: "", note: "" });
+  const [more, setMore] = useState(false);
   const [busy, setBusy] = useState<"confirmed" | "declined" | null>(null);
   const [done, setDone] = useState<ConfirmAnswer | null>(null);
 
@@ -39,14 +42,21 @@ export default function ConfirmJobPage() {
     void recordService.linkView(String(token)).then((r) => (r.ok ? setView(r.data) : setError(r.error)));
   }, [token]);
 
-  if (error && !view) return <Screen><InlineError kind={error.key} /></Screen>;
+  if (error && !view)
+    return (
+      <Screen>
+        <InlineError kind={error.key} />
+      </Screen>
+    );
   if (!view) return <LoadingState label="Loading the job" />;
   const status = done ?? view.status;
   if (status === "ok")
     return (
       <Screen>
         <Text variant="display">Thanks</Text>
-        <Text>Your answer is on the car&apos;s Build Record with today&apos;s date. This link won&apos;t work again.</Text>
+        <Text>
+          Your answer is on the car&apos;s Build Record with today&apos;s date. This link won&apos;t work again.
+        </Text>
       </Screen>
     );
   if (status !== "open" || !("entry" in view))
@@ -59,7 +69,8 @@ export default function ConfirmJobPage() {
 
   const e = view.entry;
   const odo = form.odometer.replace(/[,\s]/g, "");
-  const ok = form.shopName.trim().length >= 2 && (odo === "" || /^\d{1,7}$/.test(odo));
+  const odoBad = odo !== "" && !/^\d{1,7}$/.test(odo);
+  const ok = form.shopName.trim().length >= 2 && !odoBad;
   const send = async (decision: "confirmed" | "declined") => {
     setBusy(decision);
     setError(null);
@@ -109,17 +120,44 @@ export default function ConfirmJobPage() {
         maxLength={80}
         required
       />
-      <TextField label="City (optional)" value={form.shopCity} onChangeText={(t) => setForm({ ...form, shopCity: t })} maxLength={80} />
-      <TextField
-        label="Odometer on your work order (optional)"
-        value={form.odometer}
-        onChangeText={(t) => setForm({ ...form, odometer: t })}
-        keyboardType="number-pad"
-        hint="Helps a buyer see the mileage lines up."
-      />
-      <TextField label="Note (optional)" value={form.note} onChangeText={(t) => setForm({ ...form, note: t })} maxLength={280} multiline />
+      <Disclosure
+        title="Add your city, mileage or a note"
+        detail={
+          [form.shopCity.trim(), odo ? `${odo} on the work order` : "", form.note.trim()].filter(Boolean).join(" · ") ||
+          "Optional"
+        }
+        open={more || odoBad}
+        onToggle={setMore}
+      >
+        <TextField
+          label="City (optional)"
+          value={form.shopCity}
+          onChangeText={(t) => setForm({ ...form, shopCity: t })}
+          maxLength={80}
+        />
+        <TextField
+          label="Odometer on your work order (optional)"
+          value={form.odometer}
+          onChangeText={(t) => setForm({ ...form, odometer: t })}
+          keyboardType="number-pad"
+          error={odoBad ? "Use a whole number, like 48200" : null}
+          hint="Helps a buyer see the mileage lines up."
+        />
+        <TextField
+          label="Note (optional)"
+          value={form.note}
+          onChangeText={(t) => setForm({ ...form, note: t })}
+          maxLength={280}
+          multiline
+        />
+      </Disclosure>
       {error ? <InlineError kind={error.key} /> : null}
-      <Button title="Yes, we did this job" loading={busy === "confirmed"} disabled={!ok} onPress={() => void send("confirmed")} />
+      <Button
+        title="Yes, we did this job"
+        loading={busy === "confirmed"}
+        disabled={!ok}
+        onPress={() => void send("confirmed")}
+      />
       <Button
         title="No, this isn't right"
         variant="secondary"

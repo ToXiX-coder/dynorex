@@ -5,7 +5,8 @@ import { Button } from "@/components/buttons/Button";
 import { Card } from "@/components/cards/Card";
 import { ActionSheet, type SheetAction } from "@/components/feedback/ActionSheet";
 import { ConfirmModal, InlineError, InlineNotice } from "@/components/feedback/Inline";
-import { ErrorState, LoadingState } from "@/components/feedback/States";
+import { PageProblem } from "@/components/feedback/PageProblem";
+import { LoadingState } from "@/components/feedback/States";
 import { Screen } from "@/components/Screen";
 import { SectionHeader } from "@/components/SectionHeader";
 import { Text } from "@/components/Text";
@@ -31,7 +32,6 @@ import type {
 import { color, space, touch } from "@/theme/tokens";
 import { withPress } from "@/theme/press";
 import { ScreenMenu } from "@/components/feedback/ScreenMenu";
-import { backOr } from "@/components/navigation/stackOptions";
 
 type Loaded = {
   club: PublicClub | null;
@@ -62,10 +62,12 @@ export default function ClubScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [takeDown, setTakeDown] = useState<string | null>(null);
   const [memberMenu, setMemberMenu] = useState<ClubMember | null>(null);
+  const [failed, setFailed] = useState<MappedError | null>(null);
   const [reload, setReload] = useState(0);
 
-  const fetchAll = useCallback(async (): Promise<Loaded | null> => {
+  const fetchAll = useCallback(async (): Promise<Loaded | null | MappedError> => {
     if (!isUuid(id)) return null;
     const [c, p, e, s, b] = await Promise.all([
       communityService.club(id),
@@ -74,6 +76,9 @@ export default function ClubScreen() {
       signed ? communityService.clubStatus(id) : Promise.resolve(null),
       communityService.clubBuilds(id),
     ]);
+    // nothing half-loaded: a member must not see "Join club" because one call failed (D-88)
+    if (!c.ok) return c.error;
+    if (s && !s.ok) return s.error;
     const status: ClubStatus = s && s.ok ? s.data : "none";
     const inClub = status === "owner" || status === "moderator" || status === "member";
     const staff = status === "owner" || status === "moderator";
@@ -84,7 +89,7 @@ export default function ClubScreen() {
       staff ? communityService.joinRequests(id) : Promise.resolve(null),
     ]);
     return {
-      club: c.ok ? c.data : null,
+      club: c.data,
       posts: postList,
       events: e.ok ? e.data : [],
       status,
@@ -97,7 +102,13 @@ export default function ClubScreen() {
 
   useEffect(() => {
     let alive = true;
-    void fetchAll().then((s) => alive && setData(s));
+    void fetchAll().then((s) => {
+      if (!alive) return;
+      const bad = s && "key" in s ? s : null;
+      setFailed(bad);
+      if (bad) setData((d) => d ?? null);
+      else setData(s as Loaded | null);
+    });
     return () => {
       alive = false;
     };
@@ -106,9 +117,13 @@ export default function ClubScreen() {
   if (data === undefined) return <LoadingState label="Loading club" />;
   if (data === null || data.club === null)
     return (
-      <Screen>
-        <ErrorState kind="pageNotFound" onAction={() => backOr()} />
-      </Screen>
+      <PageProblem
+        error={failed}
+        onRetry={() => {
+          setData(undefined);
+          setReload((n) => n + 1);
+        }}
+      />
     );
 
   const { club, status } = data;
@@ -199,6 +214,7 @@ export default function ClubScreen() {
         }`}
       </Text>
       {club.description ? <Text>{club.description}</Text> : null}
+      {failed && !error ? <InlineError kind={failed.key} onAction={refresh} /> : null}
       {error ? <InlineError kind={error.key} /> : null}
       {notice ? <InlineNotice title={notice} /> : null}
 
@@ -346,7 +362,7 @@ export default function ClubScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Take down this post by @${p.author_username}`}
-              onPress={() => void act(() => communityService.removeClubPost(p.post_id), "Post taken down")}
+              onPress={() => setTakeDown(p.post_id)}
               style={{ alignSelf: "flex-end", minHeight: touch.min, justifyContent: "center" }}
             >
               <Text variant="caption" style={{ color: color.textMuted }}>
@@ -386,6 +402,16 @@ export default function ClubScreen() {
         onClose={() => setMemberMenu(null)}
       />
       <ReportSheet visible={reporting} target={{ type: "club", id }} onClose={() => setReporting(false)} />
+      <ConfirmModal
+        visible={takeDown !== null}
+        kind="takeDownPost"
+        onCancel={() => setTakeDown(null)}
+        onConfirm={() => {
+          const target = takeDown;
+          setTakeDown(null);
+          if (target) void act(() => communityService.removeClubPost(target), "Post taken down");
+        }}
+      />
       <ConfirmModal
         visible={confirmDelete}
         kind="deleteClub"

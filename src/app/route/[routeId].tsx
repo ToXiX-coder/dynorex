@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
+import { PageProblem } from "@/components/feedback/PageProblem";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable } from "react-native";
 import { Button } from "@/components/buttons/Button";
 import { Card } from "@/components/cards/Card";
 import { ConfirmModal, InlineError } from "@/components/feedback/Inline";
-import { ErrorState, LoadingState } from "@/components/feedback/States";
+import { LoadingState } from "@/components/feedback/States";
 import { RouteMap } from "@/components/line/RouteMap";
 import { RouteTrace } from "@/components/line/RouteTrace";
 import { Screen } from "@/components/Screen";
@@ -21,7 +22,6 @@ import type { PublicRoute, RouteRow } from "@/services/supabase/database.types";
 import { touch } from "@/theme/tokens";
 import { RouteReviews } from "@/features/line/RouteReviews";
 import { ScreenMenu } from "@/components/feedback/ScreenMenu";
-import { backOr } from "@/components/navigation/stackOptions";
 
 type State = "loading" | "missing" | { own: RouteRow | null; pub: PublicRoute | null };
 
@@ -36,11 +36,12 @@ export default function RouteScreen() {
   const flags = useFlags();
   const [state, setState] = useState<State>("loading");
   const [error, setError] = useState<MappedError | null>(null);
+  const [failed, setFailed] = useState<MappedError | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [reporting, setReporting] = useState(false);
 
-  const fetchAll = useCallback(async (): Promise<State> => {
+  const fetchAll = useCallback(async (): Promise<State | MappedError> => {
     if (!isUuid(id)) return "missing";
     const [own, pub] = await Promise.all([
       status === "signedIn" ? lineService.myRoute(id) : Promise.resolve(null),
@@ -48,23 +49,38 @@ export default function RouteScreen() {
     ]);
     const o = own && own.ok ? own.data : null;
     const p = pub.ok ? pub.data : null;
-    return o || p ? { own: o, pub: p } : "missing";
+    // an owner whose own copy failed to load must not drop to the public view (D-88)
+    if (own && !own.ok) return own.error;
+    if (o || p) return { own: o, pub: p };
+    // only "not found" when the server said so (D-88)
+    return !pub.ok ? pub.error : "missing";
   }, [id, status]);
+
+  const apply = useCallback((s: State | MappedError) => {
+    const bad = typeof s === "object" && "key" in s ? s : null;
+    setFailed(bad);
+    if (bad) setState((x) => (x === "loading" ? "missing" : x));
+    else setState(s as State);
+  }, []);
 
   useEffect(() => {
     let alive = true;
-    void fetchAll().then((s) => alive && setState(s));
+    void fetchAll().then((s) => alive && apply(s));
     return () => {
       alive = false;
     };
-  }, [fetchAll, id, status]);
+  }, [fetchAll, apply, id, status]);
 
   if (state === "loading") return <LoadingState label="Loading route" />;
   if (state === "missing")
     return (
-      <Screen>
-        <ErrorState kind="pageNotFound" onAction={() => backOr()} />
-      </Screen>
+      <PageProblem
+        error={failed}
+        onRetry={() => {
+          setState("loading");
+          void fetchAll().then(apply);
+        }}
+      />
     );
 
   const { own, pub } = state;
@@ -72,7 +88,7 @@ export default function RouteScreen() {
   const distance = own?.distance_m ?? pub!.distance_m;
   const duration = own?.duration_s ?? pub!.duration_s;
   const shape = own ? own.points.map(([a, b]) => [a, b] as [number, number]) : pub!.points;
-  const reload = () => void fetchAll().then(setState);
+  const reload = () => void fetchAll().then(apply);
 
   return (
     <Screen>

@@ -1,4 +1,5 @@
 import { Stack, router, useLocalSearchParams } from "expo-router";
+import { PageProblem } from "@/components/feedback/PageProblem";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Button } from "@/components/buttons/Button";
@@ -24,7 +25,7 @@ import { lineService } from "@/features/line/lineService";
 import { communityService } from "@/features/paddock/communityService";
 import { eventService } from "@/features/paddock/eventService";
 import { useFlags } from "@/providers/AppProviders";
-import type { EventRow, PublicClub, PublicRoute } from "@/services/supabase/database.types";
+import type { EventRow, MyClub, PublicClub, PublicRoute } from "@/services/supabase/database.types";
 import { space } from "@/theme/tokens";
 
 const tomorrow = () => ymd(new Date(Date.now() + 86_400_000));
@@ -49,7 +50,11 @@ export default function NewEvent() {
   const params = useLocalSearchParams<{ routeId?: string; clubId?: string; edit?: string }>();
   const editId = param(params.edit);
   const routeId = editId ? null : param(params.routeId);
-  const clubId = editId ? null : param(params.clubId);
+  const linkedClub = editId ? null : param(params.clubId);
+  // from Paddock or the + menu: host it with one of your clubs, without going to the club's page first (D-88)
+  const [myClubs, setMyClubs] = useState<MyClub[]>([]);
+  const [pickedClub, setPickedClub] = useState<string | null>(null);
+  const clubId = linkedClub ?? pickedClub;
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -76,6 +81,8 @@ export default function NewEvent() {
   // repeating meets (D-60): new events only; each date becomes its own event
   const [repeat, setRepeat] = useState<RepeatId | null>(null);
   const [count, setCount] = useState(4);
+  const [failed, setFailed] = useState<MappedError | null>(null);
+  const [retry, setRetry] = useState(0);
   const scroller = useRef<ScrollView>(null);
 
   useEffect(() => {
@@ -88,9 +95,11 @@ export default function NewEvent() {
         else setClubFailed(true);
       });
     if (clubId) loadClub(clubId);
+    else if (!editId) void communityService.myClubs().then((r) => alive && r.ok && setMyClubs(r.data));
     if (editId)
       void eventService.asOrganizer(editId).then((r) => {
         if (!alive) return;
+        setFailed(r.ok ? null : r.error);
         const e = r.ok ? r.data : null;
         setOriginal(e);
         if (e) {
@@ -110,7 +119,7 @@ export default function NewEvent() {
     return () => {
       alive = false;
     };
-  }, [routeId, clubId, editId]);
+  }, [routeId, clubId, editId, retry]);
 
   if (!flags.paddock) return null;
   if (status !== "signedIn")
@@ -122,9 +131,13 @@ export default function NewEvent() {
   if (original === undefined) return <LoadingState label="Loading event" />;
   if (editId && original === null)
     return (
-      <Screen>
-        <InlineError kind="pageNotFound" />
-      </Screen>
+      <PageProblem
+        error={failed}
+        onRetry={() => {
+          setOriginal(undefined);
+          setRetry((n) => n + 1);
+        }}
+      />
     );
 
   const win = windowAt(date, time, minutes);
@@ -206,6 +219,27 @@ export default function NewEvent() {
         ) : (
           <InlineError kind="routeNotPublic" />
         )
+      ) : null}
+      {myClubs.length ? (
+        <View style={{ gap: space.xs }}>
+          <Text variant="label">Host as</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
+            {[{ club_id: null, name: "Just me" }, ...myClubs].map((c) => (
+              <Chip
+                key={c.club_id ?? "me"}
+                label={c.name}
+                selected={pickedClub === c.club_id}
+                onPress={() => {
+                  if (pickedClub === c.club_id) return;
+                  // the last club's notice never stands beside another club
+                  setClub(null);
+                  setClubFailed(false);
+                  setPickedClub(c.club_id);
+                }}
+              />
+            ))}
+          </View>
+        </View>
       ) : null}
       {club?.visibility === "private" ? (
         <InlineNotice

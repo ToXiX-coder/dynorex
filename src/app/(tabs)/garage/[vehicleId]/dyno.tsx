@@ -6,7 +6,8 @@ import { UploadList } from "@/components/build/UploadList";
 import { Button } from "@/components/buttons/Button";
 import { Chip } from "@/components/buttons/Chip";
 import { Card } from "@/components/cards/Card";
-import { InlineError } from "@/components/feedback/Inline";
+import { Disclosure } from "@/components/Disclosure";
+import { ConfirmModal, InlineError } from "@/components/feedback/Inline";
 import { EmptyState, LoadingState } from "@/components/feedback/States";
 import { DateField } from "@/components/forms/PickerFields";
 import { TextField } from "@/components/forms/TextField";
@@ -40,6 +41,7 @@ export default function DynoLog() {
   const [mods, setMods] = useState<ModRow[]>([]);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<MappedError | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<ErrorKey | null>(null);
 
   const load = useCallback(() => {
@@ -147,17 +149,22 @@ export default function DynoLog() {
                 if (p.data) void uploads.add(p.data, { kind: "dyno", resultId: r.id });
               }}
             />
-            <Chip
-              label="Delete"
-              selected={false}
-              onPress={async () => {
-                const res = await proofService.removeDyno(r.id);
-                if (res.ok) load();
-              }}
-            />
+            <Chip label="Delete" selected={false} onPress={() => setDeleting(r.id)} />
           </View>
         </Card>
       ))}
+      <ConfirmModal
+        visible={deleting !== null}
+        kind="deleteDyno"
+        onCancel={() => setDeleting(null)}
+        onConfirm={async () => {
+          const target = deleting!;
+          setDeleting(null);
+          const res = await proofService.removeDyno(target);
+          if (res.ok) load();
+          else setError(res.error);
+        }}
+      />
     </Screen>
   );
 }
@@ -175,6 +182,9 @@ function DynoForm({ vehicleId, last, onDone }: { vehicleId: string; last: DynoRe
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<MappedError | null>(null);
   const [busy, setBusy] = useState(false);
+  // the brand and correction decide what a result can be compared with: shown the first time, folded once there's a
+  // last visit to copy them from (the row still names them)
+  const [showDyno, setShowDyno] = useState(!last);
 
   const save = async () => {
     const e: Record<string, string> = {};
@@ -206,50 +216,69 @@ function DynoForm({ vehicleId, last, onDone }: { vehicleId: string; last: DynoRe
   return (
     <Card style={{ gap: space.md }}>
       <SectionHeader>Log a dyno result</SectionHeader>
+      <View style={{ flexDirection: "row", gap: space.sm, alignItems: "flex-start" }}>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label="Peak whp"
+            required
+            value={whp}
+            onChangeText={setWhp}
+            keyboardType="decimal-pad"
+            error={errors.whp}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <TextField
+            label="Peak lb-ft"
+            value={wtq}
+            onChangeText={setWtq}
+            keyboardType="decimal-pad"
+            error={errors.wtq}
+          />
+        </View>
+      </View>
+      <Text variant="caption" muted>
+        At the wheels, off the sheet. Leave torque blank if it isn&apos;t on there.
+      </Text>
       <DateField label="Date" value={day} onChange={setDay} max={today()} />
-      <Text variant="label">Dyno</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
-        {DYNO_BRANDS.map((d) => (
-          <Chip key={d.id} label={d.label} selected={dyno === d.id} onPress={() => setDyno(d.id)} />
-        ))}
-      </View>
-      <Text variant="label">Correction (on the sheet)</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
-        {CORRECTIONS.map((c) => (
-          <Chip key={c.id} label={c.label} selected={correction === c.id} onPress={() => setCorrection(c.id)} />
-        ))}
-      </View>
-      <TextField
-        label="Peak wheel horsepower"
-        required
-        value={whp}
-        onChangeText={setWhp}
-        keyboardType="decimal-pad"
-        error={errors.whp}
-      />
-      <TextField
-        label="Peak wheel torque, lb-ft (optional)"
-        value={wtq}
-        onChangeText={setWtq}
-        keyboardType="decimal-pad"
-        error={errors.wtq}
-      />
-      <TextField label="Shop (optional)" value={shop} onChangeText={setShop} maxLength={80} />
-      <TextField
-        label="Fuel (optional)"
-        value={fuel}
-        onChangeText={setFuel}
-        maxLength={40}
-        placeholder="93 octane, E85"
-      />
-      <TextField
-        label="Notes (optional)"
-        value={notes}
-        onChangeText={setNotes}
-        maxLength={500}
-        multiline
-        placeholder="Tune, boost, weather. Private to you."
-      />
+      <Disclosure
+        inCard
+        title="Dyno and shop"
+        detail={[dynoLabel(dyno), CORRECTIONS.find((c) => c.id === correction)?.label, shop.trim(), fuel.trim()]
+          .filter(Boolean)
+          .join(" · ")}
+        open={showDyno}
+        onToggle={setShowDyno}
+      >
+        <Text variant="label">Dyno</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
+          {DYNO_BRANDS.map((d) => (
+            <Chip key={d.id} label={d.label} selected={dyno === d.id} onPress={() => setDyno(d.id)} />
+          ))}
+        </View>
+        <Text variant="label">Correction (on the sheet)</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
+          {CORRECTIONS.map((c) => (
+            <Chip key={c.id} label={c.label} selected={correction === c.id} onPress={() => setCorrection(c.id)} />
+          ))}
+        </View>
+        <TextField label="Shop (optional)" value={shop} onChangeText={setShop} maxLength={80} />
+        <TextField
+          label="Fuel (optional)"
+          value={fuel}
+          onChangeText={setFuel}
+          maxLength={40}
+          placeholder="93 octane, E85"
+        />
+        <TextField
+          label="Notes (optional)"
+          value={notes}
+          onChangeText={setNotes}
+          maxLength={500}
+          multiline
+          placeholder="Tune, boost, weather. Private to you."
+        />
+      </Disclosure>
       {error ? <InlineError kind={error.key} /> : null}
       <View style={{ flexDirection: "row", gap: space.sm, flexWrap: "wrap" }}>
         <Button title="Save" loading={busy} onPress={() => void save()} />

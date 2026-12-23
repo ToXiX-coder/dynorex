@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { UploadList } from "@/components/build/UploadList";
 import { Button } from "@/components/buttons/Button";
-import { InlineError } from "@/components/feedback/Inline";
+import { ConfirmModal, InlineError } from "@/components/feedback/Inline";
 import { SectionHeader } from "@/components/SectionHeader";
 import { PublicImage } from "@/components/social/PublicImage";
 import { Text } from "@/components/Text";
@@ -27,6 +27,7 @@ export function EventAlbum({ eventId, title }: { eventId: string; title: string 
   const [canAdd, setCanAdd] = useState(false);
   const [removable, setRemovable] = useState<string[]>([]);
   const [error, setError] = useState<ErrorKey | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const refresh = useCallback(() => setReload((n) => n + 1), []);
   const uploads = usePhotoUploads(refresh);
@@ -73,10 +74,7 @@ export function EventAlbum({ eventId, title }: { eventId: string; title: string 
                   accessibilityRole="button"
                   accessibilityLabel={`Remove photo ${i + 1}`}
                   hitSlop={8}
-                  onPress={async () => {
-                    const r = await albumService.remove(p.photo_id);
-                    if (r.ok) refresh();
-                  }}
+                  onPress={() => setRemoving(p.photo_id)}
                   style={styles.remove}
                 >
                   <Text style={{ color: color.text, fontWeight: "800" }}>×</Text>
@@ -105,6 +103,20 @@ export function EventAlbum({ eventId, title }: { eventId: string; title: string 
         </View>
       ) : null}
       {error ? <InlineError kind={error} /> : null}
+      <ConfirmModal
+        visible={removing !== null}
+        kind="deletePhoto"
+        onCancel={() => setRemoving(null)}
+        onConfirm={async () => {
+          const target = removing;
+          setRemoving(null);
+          if (!target) return;
+          setError(null);
+          const r = await albumService.remove(target);
+          if (!r.ok) return setError(r.error.key);
+          refresh();
+        }}
+      />
       <UploadList items={uploads.items} onRetry={uploads.retry} onCancel={uploads.cancel} onDismiss={uploads.dismiss} />
     </View>
   );

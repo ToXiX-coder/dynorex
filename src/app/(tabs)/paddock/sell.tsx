@@ -4,6 +4,7 @@ import { Image, View } from "react-native";
 import { UploadList } from "@/components/build/UploadList";
 import { Button } from "@/components/buttons/Button";
 import { Chip } from "@/components/buttons/Chip";
+import { Disclosure } from "@/components/Disclosure";
 import { InlineError, InlineNotice } from "@/components/feedback/Inline";
 import { LoadingState } from "@/components/feedback/States";
 import { FieldError as SharedFieldError, TextField } from "@/components/forms/TextField";
@@ -25,6 +26,7 @@ import { SignInPrompt } from "@/features/auth/SignInPrompt";
 import type { MappedError } from "@/features/auth/errors";
 import { buildService, type VehicleCard } from "@/features/garage/buildService";
 import { usePhotoUploads } from "@/features/garage/usePhotoUploads";
+import { categoryLabel } from "@/features/paddock/shop/ShopBits";
 import { shopService } from "@/features/paddock/shopService";
 import { useFlags } from "@/providers/AppProviders";
 import { pickPhoto, type PreparedPhoto } from "@/services/media/photos";
@@ -42,6 +44,7 @@ const EMPTY: ListingDraft = {
 
 /**
  * List a part for sale, or edit one (?listingId=). The category follows the title until you pick one yourself.
+ * Photo, price and condition come first; what it fits and the details fold away (D-88).
  * The photo uploads after the listing is saved, through the same checked pipeline as build photos.
  */
 export default function Sell() {
@@ -61,6 +64,8 @@ export default function Sell() {
   const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
   const [photoError, setPhotoError] = useState<ErrorKey | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [showCats, setShowCats] = useState(false);
+  const [showMore, setShowMore] = useState(false);
   const uploads = usePhotoUploads();
 
   useEffect(() => {
@@ -99,7 +104,12 @@ export default function Sell() {
   const submit = async () => {
     setError(null);
     const v = validateListing(draft);
-    if (!v.ok) return setErrors(v.errors);
+    if (!v.ok) {
+      // open whatever hides a field that needs fixing
+      if (v.errors.category) setShowCats(true);
+      if (v.errors.fits || v.errors.description) setShowMore(true);
+      return setErrors(v.errors);
+    }
     setErrors({});
     setBusy(true);
     const r = editId ? await shopService.update(editId, v.value) : await shopService.create(v.value);
@@ -129,97 +139,6 @@ export default function Sell() {
         maxLength={80}
         error={errors.title}
         placeholder="Cat-back exhaust"
-      />
-      <View style={{ gap: space.xs }}>
-        <Text variant="label">
-          Category
-          {!categoryPicked && draft.category ? (
-            <Text variant="label" muted>
-              {" "}
-              (picked from the title)
-            </Text>
-          ) : null}
-        </Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
-          {MOD_CATEGORIES.map((c) => (
-            <Chip
-              key={c.id}
-              label={c.label}
-              selected={draft.category === c.id}
-              onPress={() => {
-                setCategoryPicked(true);
-                set({ category: c.id });
-              }}
-            />
-          ))}
-        </View>
-        <FieldError message={errors.category} />
-      </View>
-      <View style={{ gap: space.xs }}>
-        <Text variant="label">Condition</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
-          {CONDITIONS.map((c) => (
-            <Chip
-              key={c.id}
-              label={c.label}
-              selected={draft.condition === c.id}
-              onPress={() => set({ condition: c.id })}
-            />
-          ))}
-        </View>
-        {draft.condition ? (
-          <Text variant="caption" muted>
-            {CONDITIONS.find((c) => c.id === draft.condition)!.detail}
-          </Text>
-        ) : null}
-        <FieldError message={errors.condition} />
-      </View>
-      <TextField
-        label="Price in dollars"
-        required
-        value={draft.price}
-        onChangeText={(price) => set({ price })}
-        keyboardType="decimal-pad"
-        error={errors.price}
-        placeholder="450"
-        hint="Use 0 to give it away."
-      />
-      <View style={{ gap: space.xs }}>
-        <TextField
-          label="Fits (optional)"
-          value={draft.fits}
-          onChangeText={(fits) => set({ fits })}
-          maxLength={120}
-          error={errors.fits}
-          placeholder="2015-2021 Subaru WRX"
-        />
-        {cars.length ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
-            {cars.map((c) => {
-              const fit = `${c.year} ${c.make} ${c.model}`;
-              return <Chip key={c.id} label={fit} selected={draft.fits === fit} onPress={() => set({ fits: fit })} />;
-            })}
-          </View>
-        ) : null}
-      </View>
-      <TextField
-        label="City or area"
-        required
-        value={draft.location}
-        onChangeText={(location) => set({ location })}
-        maxLength={80}
-        error={errors.location}
-        placeholder="Sample City"
-        hint="Never your address. Agree on a public meeting spot in the offer chat."
-      />
-      <TextField
-        label="Details (optional)"
-        value={draft.description}
-        onChangeText={(description) => set({ description })}
-        multiline
-        maxLength={2000}
-        error={errors.description}
-        placeholder="Mileage on the part, what's included, why you're selling"
       />
       <View style={{ gap: space.xs }}>
         <Text variant="label">Photo (optional)</Text>
@@ -259,6 +178,108 @@ export default function Sell() {
           onDismiss={uploads.dismiss}
         />
       </View>
+      <TextField
+        label="Price in dollars"
+        required
+        value={draft.price}
+        onChangeText={(price) => set({ price })}
+        keyboardType="decimal-pad"
+        error={errors.price}
+        placeholder="450"
+        hint="Use 0 to give it away."
+      />
+      <View style={{ gap: space.xs }}>
+        <Text variant="label">Condition (required)</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
+          {CONDITIONS.map((c) => (
+            <Chip
+              key={c.id}
+              label={c.label}
+              selected={draft.condition === c.id}
+              onPress={() => set({ condition: c.id })}
+            />
+          ))}
+        </View>
+        {draft.condition ? (
+          <Text variant="caption" muted>
+            {CONDITIONS.find((c) => c.id === draft.condition)!.detail}
+          </Text>
+        ) : null}
+        <FieldError message={errors.condition} />
+      </View>
+      <TextField
+        label="City or area"
+        required
+        value={draft.location}
+        onChangeText={(location) => set({ location })}
+        maxLength={80}
+        error={errors.location}
+        placeholder="Sample City"
+        hint="Never your address. Agree on a public meeting spot in the offer chat."
+      />
+      <Disclosure
+        title="Category"
+        detail={
+          draft.category
+            ? `${categoryLabel(draft.category)}${categoryPicked ? "" : ", picked from the title"}`
+            : "Picks itself from the title when it can"
+        }
+        open={showCats}
+        onToggle={setShowCats}
+      >
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
+          {MOD_CATEGORIES.map((c) => (
+            <Chip
+              key={c.id}
+              label={c.label}
+              selected={draft.category === c.id}
+              onPress={() => {
+                setCategoryPicked(true);
+                set({ category: c.id });
+              }}
+            />
+          ))}
+        </View>
+      </Disclosure>
+      <FieldError message={errors.category} />
+      <Disclosure
+        title="Fit and details"
+        detail={
+          [draft.fits.trim() ? `Fits ${draft.fits.trim()}` : null, draft.description.trim() ? "Details added" : null]
+            .filter(Boolean)
+            .join(" · ") || "What it fits and what's included. Helps the right buyer find it."
+        }
+        open={showMore}
+        onToggle={setShowMore}
+      >
+        <View style={{ gap: space.xs }}>
+          <TextField
+            label="Fits (optional)"
+            value={draft.fits}
+            onChangeText={(fits) => set({ fits })}
+            maxLength={120}
+            error={errors.fits}
+            placeholder="2015-2021 Subaru WRX"
+          />
+          {cars.length ? (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.xs }}>
+              {cars.map((c) => {
+                const fit = `${c.year} ${c.make} ${c.model}`;
+                return <Chip key={c.id} label={fit} selected={draft.fits === fit} onPress={() => set({ fits: fit })} />;
+              })}
+            </View>
+          ) : null}
+        </View>
+        <TextField
+          label="Details (optional)"
+          value={draft.description}
+          onChangeText={(description) => set({ description })}
+          multiline
+          maxLength={2000}
+          error={errors.description}
+          placeholder="Mileage on the part, what's included, why you're selling"
+        />
+      </Disclosure>
       {error ? <InlineError kind={error.key} /> : null}
       {savedId ? (
         <InlineNotice
@@ -268,7 +289,10 @@ export default function Sell() {
           <Button title="Open listing" variant="secondary" onPress={() => router.replace(`/listings/${savedId}`)} />
         </InlineNotice>
       ) : null}
-      <Button title={editId ? "Save changes" : "List it"} fullWidth loading={busy} onPress={() => void submit()} />
+      {/* already saved (only its photo failed): a second tap here would list it twice */}
+      {savedId ? null : (
+        <Button title={editId ? "Save changes" : "List it"} fullWidth loading={busy} onPress={() => void submit()} />
+      )}
       {!editId ? (
         <Text variant="caption" muted>
           {`Free sellers can have ${LISTING_LIMIT.free} parts up at once; Dynorex+ ${LISTING_LIMIT.plus}. Listings are public: anyone can see them.`}

@@ -9,6 +9,7 @@ import { isUuid } from "@/domain/deepLinks";
 import { OFFER_LABEL, priceText } from "@/domain/shop";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { SignInPrompt } from "@/features/auth/SignInPrompt";
+import type { MappedError } from "@/features/auth/errors";
 import { SafetyNote } from "@/features/paddock/shop/ShopBits";
 import { shopService } from "@/features/paddock/shopService";
 import { useFlags } from "@/providers/AppProviders";
@@ -40,13 +41,16 @@ function Chat() {
   const offerId = String(params.offerId ?? "");
   const listingId = typeof params.listingId === "string" && isUuid(params.listingId) ? params.listingId : null;
   const [ctx, setCtx] = useState<Context | null | undefined>(undefined);
+  const [failed, setFailed] = useState<MappedError | null>(null);
+  const [retry, setRetry] = useState(0);
   const [messages, setMessages] = useState<OfferMessage[]>([]);
 
   // who's on the other side: you're either the buyer (your offers) or the seller (offers on your listing)
-  const loadContext = useCallback(async (): Promise<Context | null> => {
+  const loadContext = useCallback(async (): Promise<Context | null | MappedError> => {
     if (!isUuid(offerId)) return null;
     const mine = await shopService.myOffers();
-    const o = mine.ok ? mine.data.find((x) => x.offer_id === offerId) : undefined;
+    if (!mine.ok) return mine.error;
+    const o = mine.data.find((x) => x.offer_id === offerId);
     if (o)
       return {
         title: o.listing_title,
@@ -56,7 +60,8 @@ function Chat() {
       };
     if (!listingId) return null;
     const [l, offers] = await Promise.all([shopService.listing(listingId), shopService.offersFor(listingId)]);
-    const s = offers.ok ? offers.data.find((x) => x.offer_id === offerId) : undefined;
+    if (!offers.ok) return offers.error;
+    const s = offers.data.find((x) => x.offer_id === offerId);
     if (!s) return null;
     const listing = l.ok ? l.data : null;
     return {
@@ -69,7 +74,10 @@ function Chat() {
 
   const fetchAll = useCallback(() => Promise.all([loadContext(), shopService.thread(offerId)]), [loadContext, offerId]);
   const apply = useCallback(([c, t]: Awaited<ReturnType<typeof fetchAll>>) => {
-    setCtx(c);
+    // a missed refresh keeps the chat that's on screen (D-88)
+    const lost = c && "key" in c ? c : null;
+    setFailed(lost);
+    if (!c || !("key" in c)) setCtx(c);
     if (t.ok) setMessages(t.data);
   }, []);
 
@@ -83,8 +91,14 @@ function Chat() {
       alive = false;
       clearInterval(timer);
     };
-  }, [fetchAll, apply]);
+  }, [fetchAll, apply, retry]);
 
+  if (ctx === undefined && failed)
+    return (
+      <View style={{ flex: 1, backgroundColor: color.background, padding: layout.screenGutter }}>
+        <ErrorState kind={failed.key} onAction={() => setRetry((n) => n + 1)} />
+      </View>
+    );
   if (ctx === undefined) return <LoadingState label="Loading chat" />;
   if (ctx === null)
     return (

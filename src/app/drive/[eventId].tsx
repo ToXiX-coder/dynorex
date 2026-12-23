@@ -1,4 +1,5 @@
 import * as Location from "expo-location";
+import { PageProblem } from "@/components/feedback/PageProblem";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
@@ -35,6 +36,8 @@ export default function LiveDrive() {
   const [drivers, setDrivers] = useState<DrivePosition[]>([]);
   const [sharing, setSharing] = useState(false);
   const [error, setError] = useState<MappedError | null>(null);
+  const [failed, setFailed] = useState<MappedError | null>(null);
+  const [retry, setRetry] = useState(0);
   const [denied, setDenied] = useState(false);
   const watch = useRef<Location.LocationSubscription | null>(null);
   const fake = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -44,6 +47,7 @@ export default function LiveDrive() {
     let alive = true;
     void eventService.publicEvent(id).then(async (r) => {
       if (!alive) return;
+      setFailed(r.ok ? null : r.error);
       const e = r.ok ? r.data : null;
       setEv(e);
       if (e?.route_id) {
@@ -54,7 +58,7 @@ export default function LiveDrive() {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, retry]);
 
   // everyone's positions, every few seconds while this screen is open
   useEffect(() => {
@@ -83,7 +87,11 @@ export default function LiveDrive() {
       if (Date.now() - lastSent.current < POLL_MS - 500) return;
       lastSent.current = Date.now();
       const r = await driveService.share(id, lat, lng, heading);
-      if (!r.ok) {
+      if (r.ok) return setError(null);
+      if (r.error.key === "offline" || r.error.key === "server") {
+        // a dead spot on a canyon road: say so and keep trying, the next position goes out when signal is back (D-88)
+        setError(r.error);
+      } else {
         setError(r.error);
         stopWatching();
         setSharing(false);
@@ -133,7 +141,16 @@ export default function LiveDrive() {
   };
 
   if (ev === undefined) return <LoadingState label="Loading drive" />;
-  if (!ev || ev.kind !== "drive") return <InlineError kind="pageNotFound" />;
+  if (!ev || ev.kind !== "drive")
+    return (
+      <PageProblem
+        error={failed}
+        onRetry={() => {
+          setEv(undefined);
+          setRetry((n) => n + 1);
+        }}
+      />
+    );
   const me = drivers.find((d) => d.mine);
 
   return (

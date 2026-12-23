@@ -13,34 +13,26 @@ import { analytics } from "@/services/analytics";
 import { space, touch } from "@/theme/tokens";
 
 /**
- * Shared layout for the three onboarding steps: progress dots, Torq in the corner, Skip top-right.
+ * Shared layout for the two onboarding steps: progress dots, Torq in the corner, Skip top-right.
  * Skip saves "skipped at step N" on the server and creates nothing else.
  */
-export function OnboardingFrame({
-  step,
-  torq,
-  children,
-}: {
-  step: 1 | 2 | 3;
-  torq: TorqExpression;
-  children: ReactNode;
-}) {
+export function OnboardingFrame({ step, torq, children }: { step: 1 | 2; torq: TorqExpression; children: ReactNode }) {
   const { refreshProfile } = useAuth();
   const skip = useAction(profileService.skipOnboarding);
-  const title = ONBOARDING_STEPS[step - 1]!.title;
+  const { title, saved } = ONBOARDING_STEPS[step - 1]!;
 
   return (
     <Screen edges={["top", "bottom", "left", "right"]}>
       <View style={styles.top}>
-        <ProgressDots step={step} total={3} />
+        <ProgressDots step={step} total={ONBOARDING_STEPS.length} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Skip setup"
           accessibilityHint="You can finish this later from your profile"
           onPress={async () => {
-            const r = await skip.run(step);
+            const r = await skip.run(saved);
             if (r?.ok) {
-              analytics.track("onboarding_skipped", { step_skipped: step });
+              analytics.track("onboarding_skipped", { step_skipped: saved });
               await refreshProfile();
             }
           }}

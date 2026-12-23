@@ -27,7 +27,14 @@ describe("missing pages that aren't builds", () => {
     "u/[username].tsx",
     "(tabs)/paddock/new.tsx",
   ])("%s uses the general copy", (f) => {
-    expect(read(f)).toContain('kind="pageNotFound"');
+    // either said here, or by the shared PageProblem (D-88), whose wording is checked below
+    expect(read(f)).toMatch(/kind="pageNotFound"|<PageProblem\b/);
     expect(read(f)).not.toContain('kind="buildNotFound"');
+  });
+
+  it("the shared missing page uses the general copy", () => {
+    const shared = fs.readFileSync(path.resolve(app, "../components/feedback/PageProblem.tsx"), "utf8");
+    expect(shared).toContain('"pageNotFound"');
+    expect(shared).not.toContain("buildNotFound");
   });
 });

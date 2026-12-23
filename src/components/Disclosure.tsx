@@ -13,16 +13,19 @@ export function Disclosure({
   detail,
   open,
   onToggle,
+  inCard = false,
   children,
 }: {
   title: string;
   detail?: string;
   open: boolean;
   onToggle: (open: boolean) => void;
+  /** inside a Card: lines up with the fields around it instead of drawing its own box */
+  inCard?: boolean;
   children: ReactNode;
 }) {
   return (
-    <View style={{ gap: space.lg }}>
+    <View style={{ gap: inCard ? space.sm : space.lg }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={title}
@@ -31,7 +34,7 @@ export function Disclosure({
         onPress={() => onToggle(!open)}
         style={withPress({ minHeight: touch.min })}
       >
-        <View style={styles.row}>
+        <View style={[styles.row, inCard && styles.bare]}>
           <View style={{ flex: 1, gap: space.xxs }}>
             <Text variant="bodyStrong">{title}</Text>
             {detail && !open ? (
@@ -62,5 +65,6 @@ const styles = themed(() =>
       borderRadius: radius.lg,
       backgroundColor: color.surface,
     },
+    bare: { paddingHorizontal: 0, paddingVertical: 0, borderRadius: 0, backgroundColor: "transparent" },
   }),
 );
