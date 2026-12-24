@@ -6,14 +6,14 @@ Written 2026-11-11 with the `pricing` skill. A recommendation, not a decision: n
 
 ## The short version
 
-| Who | What they pay | Why |
-|---|---|---|
-| Owners logging a build | Free, always | Logging alone doesn't support a business in this category (Carfax's own owner app is free); it's how records get made |
-| Sellers | **$49 once per sale**, for the Sale kit | The sale is where the record is worth money, and the seller is already paying far more in fees |
-| E-moto sellers | **$29 once per sale** (test) | A used e-moto sells for a fraction of an auction car; the same $49 is a bigger share of the price |
-| Buyers | Free | The buyer opening the link is the proof the seller paid for; the transfer turns the buyer into the next owner on Dynorex |
-| Shops | Free, always | They already pay $199 to $499 a month for shop software; the confirm link is a favor to their customer and a mention of their name |
-| Dynorex+ | Keep $7.99/month or $59.99/year, don't lead with it | For active builders between sales (more vehicles, insights). The research puts a ceiling near $88/year for an enthusiast membership |
+| Who                    | What they pay                                       | Why                                                                                                                                 |
+| ---------------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Owners logging a build | Free, always                                        | Logging alone doesn't support a business in this category (Carfax's own owner app is free); it's how records get made               |
+| Sellers                | **$49 once per sale**, for the Sale kit             | The sale is where the record is worth money, and the seller is already paying far more in fees                                      |
+| E-moto sellers         | **$29 once per sale** (test)                        | A used e-moto sells for a fraction of an auction car; the same $49 is a bigger share of the price                                   |
+| Buyers                 | Free                                                | The buyer opening the link is the proof the seller paid for; the transfer turns the buyer into the next owner on Dynorex            |
+| Shops                  | Free, always                                        | They already pay $199 to $499 a month for shop software; the confirm link is a favor to their customer and a mention of their name  |
+| Dynorex+               | Keep $7.99/month or $59.99/year, don't lead with it | For active builders between sales (more vehicles, insights). The research puts a ceiling near $88/year for an enthusiast membership |
 
 ## What "the Sale kit" is (the paid moment)
 
@@ -44,7 +44,7 @@ be a similar small share of the sale. Test it on its own; don't mix the answers 
 1. **Beta (now): free for every seller, ask one fixed price.** After a real sale, ask the four questions in
    [outreach.md](outreach.md) section 2, always with **$49** (or **$29** for an e-moto). Same number for
    everyone, so the answers can be compared. Write the words down.
-2. **What counts as a signal:** a seller who says yes *and* had a buyer open the link. A yes from a seller whose
+2. **What counts as a signal:** a seller who says yes _and_ had a buyer open the link. A yes from a seller whose
    buyer never looked is politeness.
 3. **First real charge:** once 10 or more beta sellers say yes, turn on payments and charge new sellers $49. The
    first 25 beta sellers stay free for life (they helped build it); say so up front.

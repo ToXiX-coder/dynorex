@@ -312,14 +312,71 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
  */
 const MODEL_NAMES: Record<"motorcycle" | "ebike", Record<string, string[]>> = {
   motorcycle: {
-    "Harley-Davidson": ["Sportster S", "Nightster", "Street Glide", "Road Glide", "Fat Boy", "Low Rider S", "Breakout", "Pan America 1250"],
-    Honda: ["CBR650R", "CBR500R", "CBR1000RR-R Fireblade", "CB650R", "Rebel 500", "Rebel 1100", "Africa Twin", "Transalp", "Grom", "Gold Wing"],
+    "Harley-Davidson": [
+      "Sportster S",
+      "Nightster",
+      "Street Glide",
+      "Road Glide",
+      "Fat Boy",
+      "Low Rider S",
+      "Breakout",
+      "Pan America 1250",
+    ],
+    Honda: [
+      "CBR650R",
+      "CBR500R",
+      "CBR1000RR-R Fireblade",
+      "CB650R",
+      "Rebel 500",
+      "Rebel 1100",
+      "Africa Twin",
+      "Transalp",
+      "Grom",
+      "Gold Wing",
+    ],
     Yamaha: ["MT-07", "MT-09", "MT-03", "YZF-R7", "YZF-R3", "YZF-R1", "Ténéré 700", "XSR700", "XSR900", "Bolt"],
-    Kawasaki: ["Ninja 500", "Ninja 650", "Ninja ZX-6R", "Ninja ZX-10R", "Z650", "Z900", "Versys 650", "KLR650", "Vulcan S"],
-    Suzuki: ["GSX-R600", "GSX-R750", "GSX-R1000", "GSX-8S", "SV650", "V-Strom 650", "V-Strom 800DE", "Hayabusa", "DR650S"],
+    Kawasaki: [
+      "Ninja 500",
+      "Ninja 650",
+      "Ninja ZX-6R",
+      "Ninja ZX-10R",
+      "Z650",
+      "Z900",
+      "Versys 650",
+      "KLR650",
+      "Vulcan S",
+    ],
+    Suzuki: [
+      "GSX-R600",
+      "GSX-R750",
+      "GSX-R1000",
+      "GSX-8S",
+      "SV650",
+      "V-Strom 650",
+      "V-Strom 800DE",
+      "Hayabusa",
+      "DR650S",
+    ],
     BMW: ["R 1300 GS", "R 1250 RT", "S 1000 RR", "M 1000 RR", "F 900 R", "G 310 R", "R nineT", "K 1600 GT"],
-    Ducati: ["Monster", "Panigale V2", "Panigale V4", "Streetfighter V4", "Multistrada V4", "Scrambler Icon", "DesertX", "Diavel V4"],
-    Triumph: ["Street Triple 765", "Speed Triple 1200", "Trident 660", "Speed 400", "Bonneville T120", "Tiger 900", "Rocket 3"],
+    Ducati: [
+      "Monster",
+      "Panigale V2",
+      "Panigale V4",
+      "Streetfighter V4",
+      "Multistrada V4",
+      "Scrambler Icon",
+      "DesertX",
+      "Diavel V4",
+    ],
+    Triumph: [
+      "Street Triple 765",
+      "Speed Triple 1200",
+      "Trident 660",
+      "Speed 400",
+      "Bonneville T120",
+      "Tiger 900",
+      "Rocket 3",
+    ],
     KTM: ["390 Duke", "790 Duke", "1290 Super Duke R", "RC 390", "390 Adventure", "890 Adventure"],
     Indian: ["Scout", "Chief", "Chieftain", "Challenger", "FTR", "Springfield"],
     "Royal Enfield": ["Classic 350", "Hunter 350", "Interceptor 650", "Continental GT 650", "Himalayan"],
@@ -365,7 +422,13 @@ export function starterSummary(s: TwoWheelSpec): string {
     f ? `${f.est ? "~" : ""}${f.v.toLocaleString(undefined, { maximumFractionDigits: decimals })} ${unit}` : null;
   const parts =
     s.kind === "motorcycle"
-      ? [n(s.engine_cc, "cc"), n(s.hp, "hp"), n(s.torque_lbft, "lb-ft"), n(s.weight_lb, "lb"), n(s.zero_to_sixty_s, "s 0–60", 1)]
+      ? [
+          n(s.engine_cc, "cc"),
+          n(s.hp, "hp"),
+          n(s.torque_lbft, "lb-ft"),
+          n(s.weight_lb, "lb"),
+          n(s.zero_to_sixty_s, "s 0–60", 1),
+        ]
       : [
           n({ ...s.motor_w, v: s.motor_w.v / 1000 }, "kW peak", 1),
           n(s.battery_v, "V"),

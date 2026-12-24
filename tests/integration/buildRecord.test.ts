@@ -16,7 +16,13 @@ const one = async <T = Record<string, any>>(uid: string | null, sql: string, par
 const fails = (p: Promise<unknown>, msg: RegExp) => expect(p).rejects.toThrow(msg);
 
 async function car(uid = SELLER, vin: string | null = VIN) {
-  return (await one<{ id: string }>(uid, "insert into public.vehicles (year, make, model, vin) values (2016, 'Subaru', 'WRX', $1) returning id", [vin])).id;
+  return (
+    await one<{ id: string }>(
+      uid,
+      "insert into public.vehicles (year, make, model, vin) values (2016, 'Subaru', 'WRX', $1) returning id",
+      [vin],
+    )
+  ).id;
 }
 type M = { name?: string; category?: string; status?: string; compliance?: string | null; carb_eo?: string | null };
 async function mod(vehicle: string, m: M = {}, uid = SELLER) {
@@ -27,7 +33,14 @@ async function mod(vehicle: string, m: M = {}, uid = SELLER) {
          compliance, carb_eo, installed_on)
        values ($1, $2, $3, $4, 'Kessler', 180000, 'USD', 'garage code 4411', 'Apex Tuning', $5, $6, '2025-03-01')
        returning id`,
-      [vehicle, m.name ?? "Coilovers", m.category ?? "suspension", m.status ?? "complete", m.compliance ?? null, m.carb_eo ?? null],
+      [
+        vehicle,
+        m.name ?? "Coilovers",
+        m.category ?? "suspension",
+        m.status ?? "complete",
+        m.compliance ?? null,
+        m.carb_eo ?? null,
+      ],
     )
   ).id;
 }
@@ -67,7 +80,11 @@ describe("history that keeps its edits", () => {
     expect((await record(v)).entries[0].version).toBe(0);
 
     await age("mods", m);
-    await q(SELLER, "update public.mods set brand = 'Bilstein', notes = 'private change', cost_minor = 1 where id = $1", [m]);
+    await q(
+      SELLER,
+      "update public.mods set brand = 'Bilstein', notes = 'private change', cost_minor = 1 where id = $1",
+      [m],
+    );
     const e = (await record(v)).entries[0];
     expect(e.version).toBe(1);
     expect(e.revisions[0].changed).toEqual(["brand"]); // costs and notes are never tracked
@@ -105,7 +122,9 @@ describe("shop confirmation", () => {
     await fails(linkFor("mod", await mod(v, { category: "engine", compliance: "unknown" })), /emissions/);
     await fails(linkFor("mod", await mod(v, { category: "exhaust" })), /emissions/);
     await fails(linkFor("mod", await mod(v, { status: "planned" })), /not_finished/);
-    expect(await linkFor("mod", await mod(v, { category: "engine", compliance: "carb_eo", carb_eo: "D-142-44" }))).toMatch(/^[0-9a-f]{64}$/);
+    expect(
+      await linkFor("mod", await mod(v, { category: "engine", compliance: "carb_eo", carb_eo: "D-142-44" })),
+    ).toMatch(/^[0-9a-f]{64}$/);
     expect(await linkFor("mod", await mod(v, { category: "engine", compliance: "stock" }))).toMatch(/^[0-9a-f]{64}$/);
     await fails(q(BUYER, "select public.request_record_confirmation('mod', $1, null)", [await mod(v)]), /not_found/);
   });
@@ -118,15 +137,22 @@ describe("shop confirmation", () => {
     const view = (await one(null, "select public.confirm_link_view($1) as v", [token])).v;
     expect(view.status).toBe("open");
     expect(view.entry.title).toBe("Coilovers");
-    for (const secret of [VIN, SELLER, "rec_seller", "180000", "garage code"]) expect(JSON.stringify(view)).not.toContain(secret);
+    for (const secret of [VIN, SELLER, "rec_seller", "180000", "garage code"])
+      expect(JSON.stringify(view)).not.toContain(secret);
 
     const answer = async () =>
-      (await one(null, "select public.confirm_by_link($1, 'confirmed', 'Apex Tuning', 'Denver', 41010, null) as s", [token])).s;
+      (
+        await one(null, "select public.confirm_by_link($1, 'confirmed', 'Apex Tuning', 'Denver', 41010, null) as s", [
+          token,
+        ])
+      ).s;
     expect(await answer()).toBe("ok");
     expect(await answer()).toBe("closed");
     const e = (await record(v)).entries[0];
     expect(e.confirmation).toMatchObject({ decision: "confirmed", via: "link", shop_name: "Apex Tuning", version: 0 });
-    expect(await q(SELLER, "select 1 from public.notifications where category = 'record_confirm_answer'")).toHaveLength(1);
+    expect(await q(SELLER, "select 1 from public.notifications where category = 'record_confirm_answer'")).toHaveLength(
+      1,
+    );
     await fails(linkFor("mod", m), /already_confirmed/);
 
     // an edit after the shop answered shows on the record (the shop saw version 0)
@@ -142,7 +168,9 @@ describe("shop confirmation", () => {
     await age("mods", m);
     const token = await linkFor("mod", m);
     await q(SELLER, "update public.mods set brand = 'Other' where id = $1", [m]);
-    expect((await one(null, "select public.confirm_by_link($1, 'confirmed', 'Apex', null, null, null) as s", [token])).s).toBe("changed");
+    expect(
+      (await one(null, "select public.confirm_by_link($1, 'confirmed', 'Apex', null, null, null) as s", [token])).s,
+    ).toBe("changed");
   });
 
   it("lets a Dynorex shop answer from its own account", async () => {
@@ -153,18 +181,26 @@ describe("shop confirmation", () => {
     const v = await car();
     const m = await mod(v);
     await q(SELLER, "select public.request_record_confirmation('mod', $1, $2)", [m, biz]);
-    expect(await q(SHOP, "select 1 from public.notifications where category = 'record_confirm_request'")).toHaveLength(1);
+    expect(await q(SHOP, "select 1 from public.notifications where category = 'record_confirm_request'")).toHaveLength(
+      1,
+    );
     const inbox = await q(SHOP, "select request_id, customer, job, status from public.shop_confirm_requests()");
     expect(inbox).toHaveLength(1);
     expect(inbox[0]!).toMatchObject({ customer: "rec_seller", status: "open" });
     expect(JSON.stringify(inbox[0]!.job)).not.toContain(VIN);
     expect(await q(BUYER, "select * from public.shop_confirm_requests()")).toEqual([]);
 
-    const ans = (await one(SHOP, "select public.answer_record_confirmation($1, 'confirmed', null, 'Did the alignment too') as s", [
-      inbox[0]!.request_id,
-    ])).s;
+    const ans = (
+      await one(SHOP, "select public.answer_record_confirmation($1, 'confirmed', null, 'Did the alignment too') as s", [
+        inbox[0]!.request_id,
+      ])
+    ).s;
     expect(ans).toBe("ok");
-    expect((await record(v)).entries[0].confirmation).toMatchObject({ via: "shop_account", shop_name: "Apex Tuning", shop_city: "Denver, CO" });
+    expect((await record(v)).entries[0].confirmation).toMatchObject({
+      via: "shop_account",
+      shop_name: "Apex Tuning",
+      shop_city: "Denver, CO",
+    });
     await fails(q(SHOP, "select public.request_record_confirmation('mod', $1, $2)", [m, biz]), /not_found/);
   });
 });
@@ -183,7 +219,8 @@ describe("the buyer's link", () => {
     for (const secret of [VIN, SELLER, "rec_seller", "180000", "garage code", "receipts/r.jpg"]) {
       expect(JSON.stringify(r)).not.toContain(secret);
     }
-    const check = async (vin: string) => (await one(null, "select public.check_record_vin($1, $2) as s", [token, vin])).s;
+    const check = async (vin: string) =>
+      (await one(null, "select public.check_record_vin($1, $2) as s", [token, vin])).s;
     expect(await check("jf1va1c60g9812345")).toBe("match");
     expect(await check("JF1VA1C60G9812346")).toBe("no_match");
     for (let i = 0; i < 8; i++) await check("x");
@@ -219,7 +256,9 @@ describe("handing the record to the buyer", () => {
       "insert into public.receipts (owner_id, vehicle_id, mod_id, storage_path, mime, bytes) values ($1, $2, $3, $4, 'image/jpeg', 100)",
       [SELLER, v, m, `${SELLER}/receipts/r.jpg`],
     );
-    await q(null, "select public.confirm_by_link($1, 'confirmed', 'Apex Tuning', null, null, null)", [await linkFor("mod", m)]);
+    await q(null, "select public.confirm_by_link($1, 'confirmed', 'Apex Tuning', null, null, null)", [
+      await linkFor("mod", m),
+    ]);
     const share = await shareFor(v);
     const { code } = await one(SELLER, "select public.start_vehicle_transfer($1) as code", [v]);
 
@@ -230,7 +269,9 @@ describe("handing the record to the buyer", () => {
     expect(mine.entries.map((e: any) => e.title)).toEqual(["Coilovers"]); // plans stay with the seller
     expect(mine.entries[0]).toMatchObject({ earlier_owner: true, confirmation: { shop_name: "Apex Tuning" } });
     expect(mine.entries[0].receipts).toHaveLength(1);
-    const copied = await one(BUYER, "select cost_minor, notes, installed_by from public.mods where vehicle_id = $1", [r.vehicle_id]);
+    const copied = await one(BUYER, "select cost_minor, notes, installed_by from public.mods where vehicle_id = $1", [
+      r.vehicle_id,
+    ]);
     expect(copied).toEqual({ cost_minor: null, notes: null, installed_by: "Apex Tuning" });
 
     // the buyer can't rewrite or remove the earlier owner's work, but can add their own

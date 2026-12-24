@@ -19,7 +19,11 @@ async function car(uid: string, visibility: "public" | "private", title: string)
     "insert into public.vehicles (year, make, model, visibility) values (2016, 'Mazda', 'MX-5', $1) returning id",
     [visibility],
   );
-  await q(uid, "insert into public.builds (vehicle_id, title, visibility) values ($1, $2, $3)", [id, title, visibility]);
+  await q(uid, "insert into public.builds (vehicle_id, title, visibility) values ($1, $2, $3)", [
+    id,
+    title,
+    visibility,
+  ]);
 }
 const builds = async (uid: string | null, club: string) =>
   (await q<{ title: string }>(uid, "select title from public.club_builds($1)", [club])).map((b) => b.title).sort();

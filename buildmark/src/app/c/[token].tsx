@@ -24,10 +24,25 @@ export default function ShopConfirmScreen() {
   const [done, setDone] = useState<ConfirmResult | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
 
-  if (error) return <Screen><Notice tone="danger">{error}</Notice></Screen>;
-  if (!data) return <Screen><Loading /></Screen>;
+  if (error)
+    return (
+      <Screen>
+        <Notice tone="danger">{error}</Notice>
+      </Screen>
+    );
+  if (!data)
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    );
   const status: ShopLinkStatus | ConfirmResult = done ?? data.status;
-  if (status !== "open" && status !== "ok") return <Screen><Closed status={status} /></Screen>;
+  if (status !== "open" && status !== "ok")
+    return (
+      <Screen>
+        <Closed status={status} />
+      </Screen>
+    );
   if (status === "ok")
     return (
       <Screen>
@@ -79,8 +94,18 @@ export default function ShopConfirmScreen() {
           {e.installerName ? ` · listed as ${e.installerName}` : ""}
         </T>
       </Card>
-      <Field label="Your shop's name" value={form.shopName} onChangeText={(x) => setForm({ ...form, shopName: x })} maxLength={80} />
-      <Field label="City (optional)" value={form.shopCity} onChangeText={(x) => setForm({ ...form, shopCity: x })} maxLength={60} />
+      <Field
+        label="Your shop's name"
+        value={form.shopName}
+        onChangeText={(x) => setForm({ ...form, shopName: x })}
+        maxLength={80}
+      />
+      <Field
+        label="City (optional)"
+        value={form.shopCity}
+        onChangeText={(x) => setForm({ ...form, shopCity: x })}
+        maxLength={60}
+      />
       <Field
         label="Odometer on your work order (optional)"
         value={form.odometer}
@@ -88,10 +113,27 @@ export default function ShopConfirmScreen() {
         keyboardType="number-pad"
         hint="Helps a buyer see the mileage lines up."
       />
-      <Field label="Note (optional)" value={form.note} onChangeText={(x) => setForm({ ...form, note: x })} maxLength={280} multiline />
+      <Field
+        label="Note (optional)"
+        value={form.note}
+        onChangeText={(x) => setForm({ ...form, note: x })}
+        maxLength={280}
+        multiline
+      />
       {failure ? <Notice tone="danger">{failure}</Notice> : null}
-      <Button label="Yes, we did this work" busy={busy === "confirmed"} disabled={!ok} onPress={() => send("confirmed")} />
-      <Button kind="secondary" label="No, this isn't right" busy={busy === "declined"} disabled={!ok} onPress={() => send("declined")} />
+      <Button
+        label="Yes, we did this work"
+        busy={busy === "confirmed"}
+        disabled={!ok}
+        onPress={() => send("confirmed")}
+      />
+      <Button
+        kind="secondary"
+        label="No, this isn't right"
+        busy={busy === "declined"}
+        disabled={!ok}
+        onPress={() => send("declined")}
+      />
       <T v="small" muted>
         Your answer records only what you type here. Buildmark doesn&apos;t inspect cars, and doesn&apos;t ask shops to
         confirm emissions-related parts unless the part has a CARB EO number.
@@ -104,7 +146,8 @@ function Closed({ status }: { status: string }) {
   const text: Record<string, string> = {
     closed: "This link has already been used, or the owner made a new one.",
     expired: "This link has expired. Ask the customer to send a new one.",
-    changed: "The customer changed this entry after sending the link. Ask them for a new link so you see the current version.",
+    changed:
+      "The customer changed this entry after sending the link. Ask them for a new link so you see the current version.",
     not_allowed: "This entry can't be confirmed through Buildmark.",
     not_found: "This link doesn't work. Check it was copied in full.",
   };

@@ -103,7 +103,13 @@ describe("two-wheel details (D-72)", () => {
 
   it("keeps engine size on motorcycles and class and frame serial on e-bikes only", () => {
     const moto = vehicleForKind(
-      vehicleFormSchema.parse({ ...base, kind: "motorcycle", engine_cc: "689", ebike_class: "3", frame_serial: "abc-123" }),
+      vehicleFormSchema.parse({
+        ...base,
+        kind: "motorcycle",
+        engine_cc: "689",
+        ebike_class: "3",
+        frame_serial: "abc-123",
+      }),
     );
     expect(moto).toMatchObject({ engine_cc: 689, ebike_class: null, frame_serial: null });
     const ebike = vehicleForKind(
@@ -126,7 +132,9 @@ describe("two-wheel details (D-72)", () => {
 
   it("refuses an impossible class or serial", () => {
     expect(vehicleFormSchema.safeParse({ ...base, kind: "ebike", ebike_class: "4" }).success).toBe(false);
-    expect(vehicleFormSchema.safeParse({ ...base, kind: "ebike", frame_serial: "no spaces allowed" }).success).toBe(false);
+    expect(vehicleFormSchema.safeParse({ ...base, kind: "ebike", frame_serial: "no spaces allowed" }).success).toBe(
+      false,
+    );
   });
 
   it("names the detail after the model", () => {

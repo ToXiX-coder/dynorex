@@ -44,7 +44,11 @@ export function evidence(e: Entry): { level: Level; labels: string[]; flags: Fla
     level = 1;
     const first = formatDate(files.map((r) => r.uploadedAt).sort()[0]!);
     const word = kind === "receipt" ? "Receipt" : "Dyno sheet";
-    labels.push(files.length === 1 ? `${word} uploaded ${first}` : `${files.length} ${word.toLowerCase()}s, first uploaded ${first}`);
+    labels.push(
+      files.length === 1
+        ? `${word} uploaded ${first}`
+        : `${files.length} ${word.toLowerCase()}s, first uploaded ${first}`,
+    );
   }
   if (e.carbEo && isCarbEo(e.carbEo)) {
     level = 2;
@@ -66,7 +70,11 @@ export function evidence(e: Entry): { level: Level; labels: string[]; flags: Fla
 
   const late = daysBetween(e.performedOn, e.createdAt);
   if (late > LATE_DAYS) flags.push({ id: "logged_late", text: `Logged ${late} days after the work` });
-  if (e.withdrawnAt) flags.unshift({ id: "withdrawn", text: e.withdrawReason ? `Withdrawn: ${e.withdrawReason}` : "Withdrawn by the owner" });
+  if (e.withdrawnAt)
+    flags.unshift({
+      id: "withdrawn",
+      text: e.withdrawReason ? `Withdrawn: ${e.withdrawReason}` : "Withdrawn by the owner",
+    });
 
   return { level: e.withdrawnAt ? 0 : level, labels, flags };
 }

@@ -30,6 +30,7 @@ build it doesn't match.
    ```
 
    Staging is `APP_ENV=staging --channel staging`. Pitch is `APP_ENV=staging EXPO_PUBLIC_DEMO_MODE=true --channel pitch`.
+
 3. Phones check on launch without waiting and switch to the update on their next open.
 4. Run lint, typecheck and tests before every update, exactly as for a build.
 

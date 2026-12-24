@@ -22,7 +22,16 @@ export interface ShopView {
   car?: PublicRecord["car"];
   entry?: Pick<
     Entry,
-    "kind" | "category" | "title" | "partBrand" | "partNumber" | "carbEo" | "installerName" | "performedOn" | "odometer" | "odometerUnit"
+    | "kind"
+    | "category"
+    | "title"
+    | "partBrand"
+    | "partNumber"
+    | "carbEo"
+    | "installerName"
+    | "performedOn"
+    | "odometer"
+    | "odometerUnit"
   >;
 }
 
@@ -56,7 +65,13 @@ export interface Api {
   shopView(token: string): Promise<ShopView>;
   confirmInstall(
     token: string,
-    input: { decision: "confirmed" | "declined"; shopName: string; shopCity: string | null; odometer: number | null; note: string | null },
+    input: {
+      decision: "confirmed" | "declined";
+      shopName: string;
+      shopCity: string | null;
+      odometer: number | null;
+      note: string | null;
+    },
   ): Promise<ConfirmResult>;
   myShareLink(carId: string): Promise<string | null>;
   createShareLink(carId: string): Promise<string>;

@@ -57,13 +57,26 @@ function Form() {
           Demo: use code {DEMO_CLAIM.code} and VIN {DEMO_CLAIM.vin}.
         </Notice>
       ) : null}
-      <Field label="Transfer code" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="XXXX-XXXX" maxLength={11} />
-      <Field label="VIN, read off the car" value={vin} onChangeText={setVin} autoCapitalize="characters" maxLength={20} />
+      <Field
+        label="Transfer code"
+        value={code}
+        onChangeText={setCode}
+        autoCapitalize="characters"
+        placeholder="XXXX-XXXX"
+        maxLength={11}
+      />
+      <Field
+        label="VIN, read off the car"
+        value={vin}
+        onChangeText={setVin}
+        autoCapitalize="characters"
+        maxLength={20}
+      />
       {error ? <Notice tone="danger">{error}</Notice> : null}
       <Button label="Take over the record" busy={busy} disabled={!ok} onPress={claim} />
       <T v="small" muted>
-        The record keeps every earlier entry, edit and shop confirmation. The seller keeps a read-only copy of what
-        they logged.
+        The record keeps every earlier entry, edit and shop confirmation. The seller keeps a read-only copy of what they
+        logged.
       </T>
     </Screen>
   );

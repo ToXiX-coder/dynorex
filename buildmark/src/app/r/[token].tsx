@@ -17,8 +17,18 @@ import { EntryCard, Ladder } from "@/ui/record";
 export default function PublicRecordScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const { data, error } = useLoad(async (api) => (isToken(token) ? api.publicRecord(token) : null), [token]);
-  if (error) return <Screen><Notice tone="danger">{error}</Notice></Screen>;
-  if (data === undefined) return <Screen><Loading /></Screen>;
+  if (error)
+    return (
+      <Screen>
+        <Notice tone="danger">{error}</Notice>
+      </Screen>
+    );
+  if (data === undefined)
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    );
   if (!data)
     return (
       <Screen>
@@ -29,7 +39,9 @@ export default function PublicRecordScreen() {
 
   const s = summary(data.entries);
   const back = backwardsEntries(data.entries);
-  const newest = [...data.entries].sort((a, b) => b.performedOn.localeCompare(a.performedOn) || b.createdAt.localeCompare(a.createdAt));
+  const newest = [...data.entries].sort(
+    (a, b) => b.performedOn.localeCompare(a.performedOn) || b.createdAt.localeCompare(a.createdAt),
+  );
 
   return (
     <Screen>
@@ -37,12 +49,14 @@ export default function PublicRecordScreen() {
         <T v="label">Build record</T>
         <T v="title">{carTitle(data.car)}</T>
         <T muted v="small">
-          {data.owners} {data.owners === 1 ? "owner" : "owners"} on Buildmark · current owner since {formatDate(data.ownerSince)}
+          {data.owners} {data.owners === 1 ? "owner" : "owners"} on Buildmark · current owner since{" "}
+          {formatDate(data.ownerSince)}
         </T>
       </View>
       <Card>
         <T v="small">
-          {s.entries} {s.entries === 1 ? "entry" : "entries"} · {s.withReceipts} with receipts · {s.shopConfirmed} shop-confirmed
+          {s.entries} {s.entries === 1 ? "entry" : "entries"} · {s.withReceipts} with receipts · {s.shopConfirmed}{" "}
+          shop-confirmed
           {s.flagged ? ` · ${s.flagged} flagged` : ""}
         </T>
       </Card>
@@ -53,7 +67,10 @@ export default function PublicRecordScreen() {
           <View key={x.level} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Ladder level={x.level} steps={[0, 1, 2, 3].map((i) => i === 0 || i === x.level)} compact />
             <T v="small" style={{ flex: 1 }}>
-              <T v="small" style={{ fontWeight: "700" }}>{x.name}.</T> {x.meaning}
+              <T v="small" style={{ fontWeight: "700" }}>
+                {x.name}.
+              </T>{" "}
+              {x.meaning}
             </T>
           </View>
         ))}
@@ -89,9 +106,19 @@ function VinCheckCard({ token }: { token: string }) {
     <Card>
       <T v="heading">Is this the car in front of you?</T>
       <T v="small" muted>
-        Type the VIN from the windshield or door jamb. You&apos;ll get match or no match; the record&apos;s VIN is never shown.
+        Type the VIN from the windshield or door jamb. You&apos;ll get match or no match; the record&apos;s VIN is never
+        shown.
       </T>
-      <Field label="VIN on the car" value={vin} onChangeText={(x) => { setVin(x); setResult(null); }} autoCapitalize="characters" maxLength={20} />
+      <Field
+        label="VIN on the car"
+        value={vin}
+        onChangeText={(x) => {
+          setVin(x);
+          setResult(null);
+        }}
+        autoCapitalize="characters"
+        maxLength={20}
+      />
       <Button
         kind="secondary"
         label="Check VIN"

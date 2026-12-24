@@ -40,8 +40,21 @@ export const entryFormSchema = z
   .object({
     kind: z.enum(["install", "removal", "return_to_stock", "service", "dyno"]),
     category: z.enum([
-      "tune", "intake", "exhaust", "forced_induction", "fuel", "engine_internal", "suspension", "wheels_tires",
-      "brakes", "drivetrain", "aero_body", "interior", "lighting", "electrical", "other",
+      "tune",
+      "intake",
+      "exhaust",
+      "forced_induction",
+      "fuel",
+      "engine_internal",
+      "suspension",
+      "wheels_tires",
+      "brakes",
+      "drivetrain",
+      "aero_body",
+      "interior",
+      "lighting",
+      "electrical",
+      "other",
     ]),
     title: z.string().trim().min(1, "Say what was done").max(80, "Keep it under 80 characters"),
     partBrand: opt(40),
@@ -81,16 +94,14 @@ export const entryFormSchema = z
       ctx.addIssue({ code: "custom", path: ["dynoWhp"], message: "Add horsepower or torque" });
     }
   })
-  .transform(
-    ({ cost, ...v }): EntryInput => ({
-      ...v,
-      carbEo: v.compliance === "carb_eo" && v.carbEo ? normalizeCarbEo(v.carbEo) : null,
-      installerName: v.installerType === "shop" ? v.installerName : null,
-      costCents: cost,
-      dynoWhp: v.kind === "dyno" ? v.dynoWhp : null,
-      dynoWtq: v.kind === "dyno" ? v.dynoWtq : null,
-    }),
-  );
+  .transform(({ cost, ...v }): EntryInput => ({
+    ...v,
+    carbEo: v.compliance === "carb_eo" && v.carbEo ? normalizeCarbEo(v.carbEo) : null,
+    installerName: v.installerType === "shop" ? v.installerName : null,
+    costCents: cost,
+    dynoWhp: v.kind === "dyno" ? v.dynoWhp : null,
+    dynoWtq: v.kind === "dyno" ? v.dynoWtq : null,
+  }));
 
 export type EntryFormValues = z.input<typeof entryFormSchema>;
 
@@ -105,10 +116,20 @@ export const KIND_LABELS: Record<EntryKind, string> = {
 /** The fields that differ between the saved entry and the form, as revise_entry's patch (snake_case keys). */
 export function patchFrom(before: EntryInput, after: EntryInput): Record<string, unknown> {
   const keys: [keyof EntryInput, string][] = [
-    ["category", "category"], ["title", "title"], ["partBrand", "part_brand"], ["partNumber", "part_number"],
-    ["carbEo", "carb_eo"], ["compliance", "compliance"], ["installerType", "installer_type"],
-    ["installerName", "installer_name"], ["performedOn", "performed_on"], ["odometer", "odometer"],
-    ["odometerUnit", "odometer_unit"], ["costCents", "cost_cents"], ["notes", "notes"], ["dynoWhp", "dyno_whp"],
+    ["category", "category"],
+    ["title", "title"],
+    ["partBrand", "part_brand"],
+    ["partNumber", "part_number"],
+    ["carbEo", "carb_eo"],
+    ["compliance", "compliance"],
+    ["installerType", "installer_type"],
+    ["installerName", "installer_name"],
+    ["performedOn", "performed_on"],
+    ["odometer", "odometer"],
+    ["odometerUnit", "odometer_unit"],
+    ["costCents", "cost_cents"],
+    ["notes", "notes"],
+    ["dynoWhp", "dyno_whp"],
     ["dynoWtq", "dyno_wtq"],
   ];
   const patch: Record<string, unknown> = {};

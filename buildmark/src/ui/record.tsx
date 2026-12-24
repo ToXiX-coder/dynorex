@@ -34,9 +34,7 @@ export function EntryCard({ e, backwards, onPress }: { e: Entry; backwards?: boo
   return (
     <Card onPress={onPress} style={e.withdrawnAt ? { opacity: 0.6 } : undefined}>
       <Text style={r.meta}>{meta.join(" · ")}</Text>
-      <Text style={[r.title, e.withdrawnAt && r.struck]}>
-        {[e.partBrand, e.title].filter(Boolean).join(" ")}
-      </Text>
+      <Text style={[r.title, e.withdrawnAt && r.struck]}>{[e.partBrand, e.title].filter(Boolean).join(" ")}</Text>
       <Text style={r.kind}>
         {KIND_LABELS[e.kind]} · {categoryLabel(e.category)}
         {e.kind === "dyno" && (e.dynoWhp || e.dynoWtq)
@@ -47,7 +45,9 @@ export function EntryCard({ e, backwards, onPress }: { e: Entry; backwards?: boo
         <Text style={r.kind}>{e.carbEo ? `CARB EO ${e.carbEo}` : COMPLIANCE_LABELS[e.compliance]}</Text>
       ) : null}
       <Ladder level={ev.level} steps={evidenceSteps(e)} />
-      <Text style={r.labels}>{ev.labels.slice(1).join(" · ") || "No receipt, part number or shop confirmation yet"}</Text>
+      <Text style={r.labels}>
+        {ev.labels.slice(1).join(" · ") || "No receipt, part number or shop confirmation yet"}
+      </Text>
       {flags.map((f) => (
         <Text key={f} style={r.flag}>
           ⚑ {f}

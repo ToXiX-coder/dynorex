@@ -38,18 +38,18 @@ record you can open, and a named idea (the proof ladder)**, because the product 
 Weights from the skill: customer impact 40%, content-market fit 30%, search potential 20%, resources 10%.
 Scores are judgments, 1 to 10, until interviews and real data replace them.
 
-| # | Piece | Type | Pillar | What it adds that ranking pages don't | Impact | Fit | Search | Resources | Total |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | **Free mod list and build sheet template** (sheet + PDF) | Searchable, template | 2 | A ready template with the fields buyers and insurers ask for (brand, part number, date, who fitted it, receipt yes/no, emissions status) | 8 | 9 | 7 | 9 | 8.2 |
-| 2 | **The proof ladder: 4 kinds of evidence behind a mod** | Shareable + searchable | 2 | A named way to rank a mod list's claims (owner-entered, paperwork, part identified, shop-confirmed); nobody ranking has one | 7 | 10 | 5 | 9 | 7.7 |
-| 3 | **How to sell a modified car without getting lowballed** (hub) | Searchable, hub | 1 | A sample record buyers can open, plus where mods help (enthusiast auctions) vs. hurt (dealer trade-ins), sourced | 9 | 9 | 7 | 6 | 8.3 |
-| 4 | **Buying a used e-moto: the battery questions to ask** | Searchable | 3 | What to ask for (cycles, full-charge volts, pack age, what controller), with the e-moto record as an example | 8 | 8 | 6 | 7 | 7.5 |
-| 5 | **Is this e-moto stolen? A 10-second frame-number check** | Shareable + searchable | 3 | Where the frame number is, how to search Bike Index, and the honest limit (no result proves nothing) | 7 | 7 | 6 | 9 | 7.0 |
-| 6 | **What to tell your insurer about your mods** (with the insurance mod list) | Searchable | 2 | A one-page list format insurers can read; insurer pages say "keep receipts" but give no format | 7 | 8 | 7 | 7 | 7.4 |
-| 7 | **What to write in a Bring a Trailer or Cars & Bids mod list** | Searchable | 1 | The listing build sheet the app makes, as a fill-in example | 7 | 9 | 5 | 7 | 7.2 |
-| 8 | **Questions to ask before buying a modified car** | Searchable | 1 | A checklist tied to the proof ladder | 7 | 7 | 7 | 9 | 7.3 |
-| 9 | **What shops said when I asked them to confirm their work** | Shareable, story | 4 | Real answers only, after the shop outreach. `[NEED: the answers]` | 6 | 8 | 2 | 8 | 6.0 |
-| 10 | **Mod-list statistics page** (a sourced roundup) | Link-earning | 1 | One page of cited facts (auction fees, guide values vs. auction results) with links; only facts that have a source | 5 | 6 | 5 | 6 | 5.5 |
+| #   | Piece                                                                       | Type                   | Pillar | What it adds that ranking pages don't                                                                                                    | Impact | Fit | Search | Resources | Total |
+| --- | --------------------------------------------------------------------------- | ---------------------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------ | --- | ------ | --------- | ----- |
+| 1   | **Free mod list and build sheet template** (sheet + PDF)                    | Searchable, template   | 2      | A ready template with the fields buyers and insurers ask for (brand, part number, date, who fitted it, receipt yes/no, emissions status) | 8      | 9   | 7      | 9         | 8.2   |
+| 2   | **The proof ladder: 4 kinds of evidence behind a mod**                      | Shareable + searchable | 2      | A named way to rank a mod list's claims (owner-entered, paperwork, part identified, shop-confirmed); nobody ranking has one              | 7      | 10  | 5      | 9         | 7.7   |
+| 3   | **How to sell a modified car without getting lowballed** (hub)              | Searchable, hub        | 1      | A sample record buyers can open, plus where mods help (enthusiast auctions) vs. hurt (dealer trade-ins), sourced                         | 9      | 9   | 7      | 6         | 8.3   |
+| 4   | **Buying a used e-moto: the battery questions to ask**                      | Searchable             | 3      | What to ask for (cycles, full-charge volts, pack age, what controller), with the e-moto record as an example                             | 8      | 8   | 6      | 7         | 7.5   |
+| 5   | **Is this e-moto stolen? A 10-second frame-number check**                   | Shareable + searchable | 3      | Where the frame number is, how to search Bike Index, and the honest limit (no result proves nothing)                                     | 7      | 7   | 6      | 9         | 7.0   |
+| 6   | **What to tell your insurer about your mods** (with the insurance mod list) | Searchable             | 2      | A one-page list format insurers can read; insurer pages say "keep receipts" but give no format                                           | 7      | 8   | 7      | 7         | 7.4   |
+| 7   | **What to write in a Bring a Trailer or Cars & Bids mod list**              | Searchable             | 1      | The listing build sheet the app makes, as a fill-in example                                                                              | 7      | 9   | 5      | 7         | 7.2   |
+| 8   | **Questions to ask before buying a modified car**                           | Searchable             | 1      | A checklist tied to the proof ladder                                                                                                     | 7      | 7   | 7      | 9         | 7.3   |
+| 9   | **What shops said when I asked them to confirm their work**                 | Shareable, story       | 4      | Real answers only, after the shop outreach. `[NEED: the answers]`                                                                        | 6      | 8   | 2      | 8         | 6.0   |
+| 10  | **Mod-list statistics page** (a sourced roundup)                            | Link-earning           | 1      | One page of cited facts (auction fees, guide values vs. auction results) with links; only facts that have a source                       | 5      | 6   | 5      | 6         | 5.5   |
 
 ## Cluster map
 
@@ -74,14 +74,14 @@ Building Dynorex (only if the family agrees)
 
 ## Six-week calendar (two pieces a week, about 60/30/10)
 
-| Week | Searchable (60%) | Shareable (30%) | Experiment (10%) |
-|---|---|---|---|
-| 1 | #1 Template | #2 Proof ladder (carousel + video) | |
-| 2 | #3 Selling hub | | |
-| 3 | #4 E-moto battery questions | #5 Stolen check (video) | |
-| 4 | #6 Insurer | | Answer 5 real forum questions with the template |
-| 5 | #7 BaT mod list | #9 What shops said (if real answers exist) | |
-| 6 | #8 Buyer checklist | | Compare: did e-moto or car pieces bring more waitlist signups? |
+| Week | Searchable (60%)            | Shareable (30%)                            | Experiment (10%)                                               |
+| ---- | --------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
+| 1    | #1 Template                 | #2 Proof ladder (carousel + video)         |                                                                |
+| 2    | #3 Selling hub              |                                            |                                                                |
+| 3    | #4 E-moto battery questions | #5 Stolen check (video)                    |                                                                |
+| 4    | #6 Insurer                  |                                            | Answer 5 real forum questions with the template                |
+| 5    | #7 BaT mod list             | #9 What shops said (if real answers exist) |                                                                |
+| 6    | #8 Buyer checklist          |                                            | Compare: did e-moto or car pieces bring more waitlist signups? |
 
 ## How to write each piece
 

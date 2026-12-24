@@ -28,7 +28,10 @@ function line(e: Entry, backwards: Set<string>): string {
   const part = [e.partBrand, e.title].filter(Boolean).join(" ");
   bits.push(`${KIND_WORD[e.kind]}: ${part} (${categoryLabel(e.category)})`);
   if (e.kind === "dyno" && (e.dynoWhp || e.dynoWtq)) {
-    bits.push([e.dynoWhp && `${e.dynoWhp} whp`, e.dynoWtq && `${e.dynoWtq} wtq`].filter(Boolean).join(" / ") + ", owner-reported");
+    bits.push(
+      [e.dynoWhp && `${e.dynoWhp} whp`, e.dynoWtq && `${e.dynoWtq} wtq`].filter(Boolean).join(" / ") +
+        ", owner-reported",
+    );
   }
   bits.push(e.installerType === "shop" ? `by ${e.installerName ?? "a shop"}` : "by owner");
   if (isEmissionsCategory(e.category)) bits.push(e.carbEo ? `CARB EO ${e.carbEo}` : COMPLIANCE_LABELS[e.compliance]);
@@ -52,7 +55,8 @@ export function buildSheetText(rec: PublicRecord, link: string | null): string {
     ...live.map((e) => line(e, back)),
   ];
   const withdrawn = rec.entries.filter((e) => e.withdrawnAt).length;
-  if (withdrawn) out.push("", `${withdrawn} withdrawn ${withdrawn === 1 ? "entry is" : "entries are"} shown on the live record.`);
+  if (withdrawn)
+    out.push("", `${withdrawn} withdrawn ${withdrawn === 1 ? "entry is" : "entries are"} shown on the live record.`);
   if (link) out.push("", `Full record, with dates, receipts and edit history: ${link}`);
   out.push("", DISCLAIMER);
   return out.join("\n");
@@ -63,7 +67,10 @@ const esc = (s: string) =>
 
 export function buildSheetHtml(rec: PublicRecord, link: string | null): string {
   const [title, counts, , ...rest] = buildSheetText(rec, link).split("\n");
-  const items = rest.filter((l) => l.startsWith("- ")).map((l) => `<li>${esc(l.slice(2))}</li>`).join("");
+  const items = rest
+    .filter((l) => l.startsWith("- "))
+    .map((l) => `<li>${esc(l.slice(2))}</li>`)
+    .join("");
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title!)}</title>
 <style>body{font-family:Georgia,serif;color:#1C2430;margin:40px}h1{font-size:22px}p{font-size:12px;color:#4A5361}li{font-size:12px;margin:6px 0}</style>
 </head><body><h1>${esc(title!)}</h1><p>${esc(counts!)}</p><ul>${items}</ul>${link ? `<p>Full record: ${esc(link)}</p>` : ""}<p>${esc(DISCLAIMER)}</p></body></html>`;

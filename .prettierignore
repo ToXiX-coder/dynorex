@@ -1,4 +1,4 @@
-﻿node_modules
+node_modules
 dist
 .expo
 web-pilot
@@ -6,3 +6,6 @@ assets/brand
 package-lock.json
 .claude
 supabase/functions
+# generated files: a local web build and the EPA model list
+buildmark/dist-demo
+src/data/modelCatalog.json

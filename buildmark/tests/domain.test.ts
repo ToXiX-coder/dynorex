@@ -37,7 +37,15 @@ const base: Entry = {
   revisions: [],
 };
 const e = (over: Partial<Entry>): Entry => ({ ...base, ...over });
-const confirmed = { decision: "confirmed" as const, shopName: "Apex Tuning", shopCity: "Denver", odometer: null, note: null, at: "2025-03-05T00:00:00Z", rev: 1 };
+const confirmed = {
+  decision: "confirmed" as const,
+  shopName: "Apex Tuning",
+  shopCity: "Denver",
+  odometer: null,
+  note: null,
+  at: "2025-03-05T00:00:00Z",
+  rev: 1,
+};
 
 describe("evidence", () => {
   it("climbs owner-entered → receipt → part identified → shop-confirmed", () => {
@@ -45,7 +53,10 @@ describe("evidence", () => {
     const r = e({ receipts: [{ id: "r", kind: "receipt", uploadedAt: "2025-03-02T10:00:00Z", sha256: null }] });
     expect(evidence(r)).toMatchObject({ level: 1, labels: ["Owner-entered", "Receipt uploaded Mar 2, 2025"] });
     expect(evidence({ ...r, partNumber: "35220089" }).level).toBe(2);
-    const sheet = e({ kind: "dyno", receipts: [{ id: "d", kind: "dyno_sheet", uploadedAt: "2025-03-02T10:00:00Z", sha256: null }] });
+    const sheet = e({
+      kind: "dyno",
+      receipts: [{ id: "d", kind: "dyno_sheet", uploadedAt: "2025-03-02T10:00:00Z", sha256: null }],
+    });
     expect(evidence(sheet)).toMatchObject({ level: 1, labels: ["Owner-entered", "Dyno sheet uploaded Mar 2, 2025"] });
     const c = evidence({ ...r, confirmation: confirmed });
     expect(c.level).toBe(3);
@@ -59,16 +70,18 @@ describe("evidence", () => {
     });
     expect(evidence(e({ confirmation: { ...confirmed, decision: "declined" } })).flags[0]!.id).toBe("shop_declined");
     expect(evidence(e({ createdAt: "2026-03-01T00:00:00Z" })).flags[0]!.text).toBe("Logged 365 days after the work");
-    const w = evidence(e({ confirmation: confirmed, withdrawnAt: "2025-04-01T00:00:00Z", withdrawReason: "Wrong car" }));
+    const w = evidence(
+      e({ confirmation: confirmed, withdrawnAt: "2025-04-01T00:00:00Z", withdrawReason: "Wrong car" }),
+    );
     expect(w.level).toBe(0);
     expect(w.flags[0]!.text).toBe("Withdrawn: Wrong car");
   });
 
   it("never says verified anywhere in the app's own words", () => {
     const files = (dir: string): string[] =>
-      fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
-        d.isDirectory() ? files(path.join(dir, d.name)) : [path.join(dir, d.name)],
-      );
+      fs
+        .readdirSync(dir, { withFileTypes: true })
+        .flatMap((d) => (d.isDirectory() ? files(path.join(dir, d.name)) : [path.join(dir, d.name)]));
     const src = path.resolve(import.meta.dirname, "../src");
     for (const f of files(src)) {
       const text = fs.readFileSync(f, "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
@@ -115,8 +128,20 @@ describe("listing export", () => {
     ownerSince: "2024-01-01T00:00:00Z",
     owners: 2,
     entries: [
-      e({ receipts: [{ id: "r", kind: "receipt", uploadedAt: "2025-03-02T10:00:00Z", sha256: null }], confirmation: confirmed }),
-      e({ id: "t", category: "tune", compliance: "unknown", title: "Stage 1 <tune>", partBrand: "Cobb", installerType: "owner", installerName: null, performedOn: "2025-05-01" }),
+      e({
+        receipts: [{ id: "r", kind: "receipt", uploadedAt: "2025-03-02T10:00:00Z", sha256: null }],
+        confirmation: confirmed,
+      }),
+      e({
+        id: "t",
+        category: "tune",
+        compliance: "unknown",
+        title: "Stage 1 <tune>",
+        partBrand: "Cobb",
+        installerType: "owner",
+        installerName: null,
+        performedOn: "2025-05-01",
+      }),
       e({ id: "w", withdrawnAt: "2025-06-01T00:00:00Z" }),
     ],
   };

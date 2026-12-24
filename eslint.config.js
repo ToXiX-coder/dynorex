@@ -3,7 +3,17 @@ const expoConfig = require("eslint-config-expo/flat");
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ["dist/**", ".expo/**", ".claude/**", "web-pilot/**", "buildmark/**","supabase/functions/**", "node_modules/**"] },
+  {
+    ignores: [
+      "dist/**",
+      ".expo/**",
+      ".claude/**",
+      "web-pilot/**",
+      "buildmark/**",
+      "supabase/functions/**",
+      "node_modules/**",
+    ],
+  },
   {
     // tests deliberately contain fake secret-shaped strings to prove they get scrubbed
     files: ["src/**/*.{ts,tsx}", "app.config.ts"],

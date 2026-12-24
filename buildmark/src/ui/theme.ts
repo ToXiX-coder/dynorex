@@ -22,7 +22,11 @@ export const color = {
 
 export const font = {
   serif: Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, 'Times New Roman', serif" }),
-  sans: Platform.select({ ios: "System", android: "sans-serif", default: "system-ui, -apple-system, 'Segoe UI', sans-serif" }),
+  sans: Platform.select({
+    ios: "System",
+    android: "sans-serif",
+    default: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+  }),
   mono: Platform.select({ ios: "Menlo", android: "monospace", default: "ui-monospace, Menlo, Consolas, monospace" }),
 };
 

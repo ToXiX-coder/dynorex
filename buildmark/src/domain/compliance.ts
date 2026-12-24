@@ -51,7 +51,10 @@ export type ConfirmBlock = "withdrawn" | "not_shop" | "emissions" | "already_con
 
 /** Why a shop confirmation can't be requested for this entry, or null when it can. */
 export function confirmBlock(
-  e: Pick<Entry, "kind" | "category" | "compliance" | "carbEo" | "installerType" | "withdrawnAt" | "confirmation" | "rev">,
+  e: Pick<
+    Entry,
+    "kind" | "category" | "compliance" | "carbEo" | "installerType" | "withdrawnAt" | "confirmation" | "rev"
+  >,
 ): ConfirmBlock {
   if (e.withdrawnAt) return "withdrawn";
   if (e.installerType !== "shop") return "not_shop";

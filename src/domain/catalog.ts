@@ -166,12 +166,39 @@ export const MOD_NAMES: Record<ModCategoryId, string[]> = {
  */
 const KIND_MOD_NAMES: Partial<Record<VehicleKind, Partial<Record<ModCategoryId, string[]>>>> = {
   motorcycle: {
-    engine: ["Air filter", "Fuel tuner", "Velocity stacks", "Big bore kit", "Camshafts", "Clutch kit", "Radiator", "Oil cooler", "Sprockets"],
+    engine: [
+      "Air filter",
+      "Fuel tuner",
+      "Velocity stacks",
+      "Big bore kit",
+      "Camshafts",
+      "Clutch kit",
+      "Radiator",
+      "Oil cooler",
+      "Sprockets",
+    ],
     exhaust: ["Slip-on exhaust", "Full exhaust system", "Headers", "Cat delete", "Link pipe"],
     suspension: ["Fork cartridges", "Fork springs", "Rear shock", "Steering damper", "Lowering link", "Triple clamps"],
     wheels: ["Forged wheels", "Sport tires", "Adventure tires", "Spoked wheels", "Lightweight sprockets"],
-    electronics: ["ECU flash", "Auxiliary lights", "LED headlight", "Integrated tail light", "USB charger", "Phone mount", "Dash cam"],
-    exterior: ["Windscreen", "Fender eliminator", "Frame sliders", "Tank pad", "Wrap", "Paint", "Belly pan", "Seat cowl"],
+    electronics: [
+      "ECU flash",
+      "Auxiliary lights",
+      "LED headlight",
+      "Integrated tail light",
+      "USB charger",
+      "Phone mount",
+      "Dash cam",
+    ],
+    exterior: [
+      "Windscreen",
+      "Fender eliminator",
+      "Frame sliders",
+      "Tank pad",
+      "Wrap",
+      "Paint",
+      "Belly pan",
+      "Seat cowl",
+    ],
     safety: ["Crash bars", "Engine guards", "Skid plate", "Radiator guard", "Hand guards", "Alarm", "GPS tracker"],
   },
   // D-73: e-moto mods (Sur-Ron, Talaria and friends): controllers and packs first, then gearing and chassis

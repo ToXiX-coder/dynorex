@@ -63,11 +63,11 @@ Last updated: 2026-11-12
 
 ## 4. Competitors
 
-| Type | Who | Falls short because |
-|---|---|---|
-| Direct | Track My Mods (subscription; already transfers a vehicle to a new owner and shares with collaborators), Revline 1, BuildSheet, CarBuilds, My Garage Journal, CarJourney, Auto ModList, G-Dimension (found 2026-11-11, publishes resale guides), Custodian (UK), ModMap (UK) | Logging and sharing only; none has the installer confirm the work; some call owner uploads "verified" |
-| Secondary | Carfax's free Car Care app, LubeLogger (self-hosted), Etsy mod spreadsheets, a spreadsheet, a folder of receipts, a forum build thread, the auction listing's text | Not tied to the car, easy to fake, lost at sale |
-| Indirect | Vehicle history reports | Title, accident and service data, not mods |
+| Type      | Who                                                                                                                                                                                                                                                                         | Falls short because                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Direct    | Track My Mods (subscription; already transfers a vehicle to a new owner and shares with collaborators), Revline 1, BuildSheet, CarBuilds, My Garage Journal, CarJourney, Auto ModList, G-Dimension (found 2026-11-11, publishes resale guides), Custodian (UK), ModMap (UK) | Logging and sharing only; none has the installer confirm the work; some call owner uploads "verified" |
+| Secondary | Carfax's free Car Care app, LubeLogger (self-hosted), Etsy mod spreadsheets, a spreadsheet, a folder of receipts, a forum build thread, the auction listing's text                                                                                                          | Not tied to the car, easy to fake, lost at sale                                                       |
+| Indirect  | Vehicle history reports                                                                                                                                                                                                                                                     | Title, accident and service data, not mods                                                            |
 
 ## 5. Differentiation
 
@@ -116,12 +116,12 @@ Last updated: 2026-11-12
 
 ## 9. Voice
 
-| Trait | Sounds like | Not like |
-|---|---|---|
-| Straight | "Your build, on record. The shop confirms it." | "Revolutionary trust technology" |
-| Car person | "Swapped the intake? Log it with the receipt." | "Optimize your vehicle asset" |
-| Honest | "Owner-entered means the owner said so." | "100% verified history" |
-| Young and sharp | "Built by a 14-year-old car guy who got tired of guessing what was done to a car." | Forced slang |
+| Trait           | Sounds like                                                                        | Not like                         |
+| --------------- | ---------------------------------------------------------------------------------- | -------------------------------- |
+| Straight        | "Your build, on record. The shop confirms it."                                     | "Revolutionary trust technology" |
+| Car person      | "Swapped the intake? Log it with the receipt."                                     | "Optimize your vehicle asset"    |
+| Honest          | "Owner-entered means the owner said so."                                           | "100% verified history"          |
+| Young and sharp | "Built by a 14-year-old car guy who got tired of guessing what was done to a car." | Forced slang                     |
 
 ## 10. Proof
 
@@ -132,10 +132,10 @@ None yet. No users, no revenue, no shop partners. Real proof available: the prod
 First 25 sellers of modified cars use the Build Record on a real sale, and 5 shops confirm at least one install.
 
 Side test (cheap, can run alongside): 10 people selling a used e-moto share a Build Record with a battery check
- on it, and we ask each one whether a buyer opened it. `[NEED: the answers]`
+on it, and we ask each one whether a buyer opened it. `[NEED: the answers]`
 
 ## 12. Learnings
 
 | Date | Learning | Evidence | Applies to | Status |
-|---|---|---|---|---|
-| | | | | |
+| ---- | -------- | -------- | ---------- | ------ |
+|      |          |          |            |        |

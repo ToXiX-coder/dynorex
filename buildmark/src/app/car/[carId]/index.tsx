@@ -28,15 +28,32 @@ function Record() {
     },
     [carId],
   );
-  if (error) return <Screen><Notice tone="danger">{error}</Notice></Screen>;
-  if (!data) return <Screen><Loading /></Screen>;
+  if (error)
+    return (
+      <Screen>
+        <Notice tone="danger">{error}</Notice>
+      </Screen>
+    );
+  if (!data)
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    );
   const { car, entries } = data;
-  if (!car) return <Screen><Notice tone="danger">This car isn&apos;t in your garage.</Notice></Screen>;
+  if (!car)
+    return (
+      <Screen>
+        <Notice tone="danger">This car isn&apos;t in your garage.</Notice>
+      </Screen>
+    );
 
   const s = summary(entries);
   const back = backwardsEntries(entries);
   const title = [car.year, car.make, car.model, car.trim].filter(Boolean).join(" ");
-  const newest = [...entries].sort((a, b) => b.performedOn.localeCompare(a.performedOn) || b.createdAt.localeCompare(a.createdAt));
+  const newest = [...entries].sort(
+    (a, b) => b.performedOn.localeCompare(a.performedOn) || b.createdAt.localeCompare(a.createdAt),
+  );
 
   return (
     <Screen>
@@ -49,16 +66,22 @@ function Record() {
       </View>
       <Card>
         <T v="small">
-          {s.entries} {s.entries === 1 ? "entry" : "entries"} · {s.withReceipts} with receipts · {s.shopConfirmed} shop-confirmed
+          {s.entries} {s.entries === 1 ? "entry" : "entries"} · {s.withReceipts} with receipts · {s.shopConfirmed}{" "}
+          shop-confirmed
           {s.flagged ? ` · ${s.flagged} flagged` : ""}
         </T>
       </Card>
       {car.archived ? (
-        <Notice>You sold this car. This is your copy of what was logged until the sale; it can&apos;t be changed.</Notice>
+        <Notice>
+          You sold this car. This is your copy of what was logged until the sale; it can&apos;t be changed.
+        </Notice>
       ) : (
         <>
           {!car.vin ? <AddVin carId={car.id} onDone={reload} /> : null}
-          <Button label="Log work" onPress={() => router.push({ pathname: "/car/[carId]/add", params: { carId: car.id } })} />
+          <Button
+            label="Log work"
+            onPress={() => router.push({ pathname: "/car/[carId]/add", params: { carId: car.id } })}
+          />
           <Button
             kind="secondary"
             label="Share and sell"
@@ -73,7 +96,9 @@ function Record() {
           key={e.id}
           e={e}
           backwards={back.has(e.id)}
-          onPress={() => router.push({ pathname: "/car/[carId]/entry/[entryId]", params: { carId: car.id, entryId: e.id } })}
+          onPress={() =>
+            router.push({ pathname: "/car/[carId]/entry/[entryId]", params: { carId: car.id, entryId: e.id } })
+          }
         />
       ))}
     </Screen>

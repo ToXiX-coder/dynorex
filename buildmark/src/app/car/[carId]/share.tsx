@@ -24,7 +24,11 @@ function ShareAndSell() {
   const { carId } = useLocalSearchParams<{ carId: string }>();
   const { data, error, reload } = useLoad(
     async (api) => {
-      const [token, transfer, cars] = await Promise.all([api.myShareLink(carId), api.openTransfer(carId), api.myCars()]);
+      const [token, transfer, cars] = await Promise.all([
+        api.myShareLink(carId),
+        api.openTransfer(carId),
+        api.myCars(),
+      ]);
       const record = token ? await api.publicRecord(token) : null;
       return { token, transfer, record, car: cars.find((c) => c.id === carId) ?? null };
     },
@@ -34,8 +38,18 @@ function ShareAndSell() {
   const [msg, setMsg] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
 
-  if (error) return <Screen><Notice tone="danger">{error}</Notice></Screen>;
-  if (!data) return <Screen><Loading /></Screen>;
+  if (error)
+    return (
+      <Screen>
+        <Notice tone="danger">{error}</Notice>
+      </Screen>
+    );
+  if (!data)
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    );
   const url = data.token ? publicLink(`/r/${data.token}`) : null;
 
   async function run(key: string, fn: () => Promise<unknown>) {
@@ -49,7 +63,13 @@ function ShareAndSell() {
     setBusy(null);
   }
   const said = (r: "copied" | "shared" | "failed", what: string) =>
-    setMsg(r === "copied" ? `${what} copied.` : r === "shared" ? `${what} sent.` : `Couldn't share the ${what.toLowerCase()}.`);
+    setMsg(
+      r === "copied"
+        ? `${what} copied.`
+        : r === "shared"
+          ? `${what} sent.`
+          : `Couldn't share the ${what.toLowerCase()}.`,
+    );
 
   return (
     <Screen>
@@ -67,19 +87,33 @@ function ShareAndSell() {
               {url}
             </T>
             <Button label="Copy or send the link" onPress={async () => said(await shareText(url), "Link")} />
-            <Button kind="secondary" label="See what buyers see" onPress={() => router.push({ pathname: "/r/[token]", params: { token: data.token! } })} />
+            <Button
+              kind="secondary"
+              label="See what buyers see"
+              onPress={() => router.push({ pathname: "/r/[token]", params: { token: data.token! } })}
+            />
             <Button
               kind="danger"
               label="Turn the link off"
               busy={busy === "revoke"}
-              onPress={() => run("revoke", async () => { await getApi()!.revokeShareLink(carId); await reload(); })}
+              onPress={() =>
+                run("revoke", async () => {
+                  await getApi()!.revokeShareLink(carId);
+                  await reload();
+                })
+              }
             />
           </>
         ) : (
           <Button
             label="Make a link"
             busy={busy === "link"}
-            onPress={() => run("link", async () => { await getApi()!.createShareLink(carId); await reload(); })}
+            onPress={() =>
+              run("link", async () => {
+                await getApi()!.createShareLink(carId);
+                await reload();
+              })
+            }
           />
         )}
       </Card>
@@ -116,7 +150,9 @@ function ShareAndSell() {
         {data.car?.vin ? (
           code ? (
             <>
-              <T v="small">Give the buyer this code. They also need the VIN from the car. It works once, for 14 days.</T>
+              <T v="small">
+                Give the buyer this code. They also need the VIN from the car. It works once, for 14 days.
+              </T>
               <T v="title" selectable style={{ letterSpacing: 3 }}>
                 {code}
               </T>
@@ -129,7 +165,12 @@ function ShareAndSell() {
                 kind="danger"
                 label="Cancel the transfer"
                 busy={busy === "cancel"}
-                onPress={() => run("cancel", async () => { await getApi()!.cancelTransfer(carId); await reload(); })}
+                onPress={() =>
+                  run("cancel", async () => {
+                    await getApi()!.cancelTransfer(carId);
+                    await reload();
+                  })
+                }
               />
             </>
           ) : (
@@ -141,7 +182,12 @@ function ShareAndSell() {
               <Button
                 label="Get a transfer code"
                 busy={busy === "transfer"}
-                onPress={() => run("transfer", async () => { setCode(await getApi()!.startTransfer(carId)); await reload(); })}
+                onPress={() =>
+                  run("transfer", async () => {
+                    setCode(await getApi()!.startTransfer(carId));
+                    await reload();
+                  })
+                }
               />
             </>
           )

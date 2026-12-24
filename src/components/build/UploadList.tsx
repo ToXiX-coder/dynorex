@@ -35,7 +35,9 @@ export function UploadList({
               </Text>
             ) : null}
             {it.state === "failed" ? (
-              <FieldError message={`${ERROR_COPY[it.error ?? "uploadFailed"].title}. ${ERROR_COPY[it.error ?? "uploadFailed"].body}`} />
+              <FieldError
+                message={`${ERROR_COPY[it.error ?? "uploadFailed"].title}. ${ERROR_COPY[it.error ?? "uploadFailed"].body}`}
+              />
             ) : null}
             <View style={styles.actions}>
               {it.state === "uploading" ? (

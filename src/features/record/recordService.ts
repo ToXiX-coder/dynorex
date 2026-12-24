@@ -46,14 +46,16 @@ function must<T>(res: { data: T; error: unknown }): T {
   return res.data;
 }
 // the D-64 functions are typed in database.types.ts; each call below names the shape it returns
-const rpc = async <T>(fn: string, args: Record<string, unknown>) => must(await sb().rpc(fn as never, args as never)) as T;
+const rpc = async <T>(fn: string, args: Record<string, unknown>) =>
+  must(await sb().rpc(fn as never, args as never)) as T;
 
 const realRecordService = {
   /** Your car's record (a car you sold: your read-only copy). */
   myRecord: (vehicleId: string) => run(() => rpc<BuildRecord | null>("my_build_record", { p_vehicle: vehicleId })),
   /** What a buyer's link shows; null when it's off, replaced, expired, or the car was sold. */
   publicRecord: (token: string) => run(() => rpc<BuildRecord | null>("build_record", { p_token: token })),
-  checkVin: (token: string, vin: string) => run(() => rpc<VinCheck>("check_record_vin", { p_token: token, p_vin: vin })),
+  checkVin: (token: string, vin: string) =>
+    run(() => rpc<VinCheck>("check_record_vin", { p_token: token, p_vin: vin })),
 
   /** A one-time link for any shop (returns its token), or a request to a Dynorex shop (returns the request id). */
   requestConfirmation: (type: ConfirmEntryType, id: string, businessId: string | null) =>
@@ -62,7 +64,12 @@ const realRecordService = {
     run(() => rpc<MyConfirmRequest[]>("my_confirm_requests", { p_vehicle: vehicleId })),
   /** For a shop owner: jobs customers asked you to confirm. */
   shopRequests: () => run(() => rpc<ShopConfirmRequest[]>("shop_confirm_requests", {})),
-  answerRequest: (requestId: string, decision: "confirmed" | "declined", odometer: number | null, note: string | null) =>
+  answerRequest: (
+    requestId: string,
+    decision: "confirmed" | "declined",
+    odometer: number | null,
+    note: string | null,
+  ) =>
     run(() =>
       rpc<ConfirmAnswer>("answer_record_confirmation", {
         p_request: requestId,
@@ -94,7 +101,10 @@ const realRecordService = {
   openTransfer: (vehicleId: string) => run(() => rpc<string | null>("my_vehicle_transfer", { p_vehicle: vehicleId })),
   claimTransfer: (code: string, vin: string) =>
     run(async () => {
-      const r = await rpc<{ status: ClaimStatus; vehicle_id?: string }>("claim_vehicle_transfer", { p_code: code, p_vin: vin });
+      const r = await rpc<{ status: ClaimStatus; vehicle_id?: string }>("claim_vehicle_transfer", {
+        p_code: code,
+        p_vin: vin,
+      });
       return { status: r.status, vehicleId: r.vehicle_id ?? null };
     }),
 };

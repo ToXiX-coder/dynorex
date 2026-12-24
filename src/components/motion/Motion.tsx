@@ -48,7 +48,13 @@ export function Appear({
           Animated.delay(wait),
           Animated.spring(v, { toValue: 1, ...spring.gentle, useNativeDriver: native }),
         ])
-      : Animated.timing(v, { toValue: 1, duration: motion.normal, delay: wait, easing: easeOut, useNativeDriver: native });
+      : Animated.timing(v, {
+          toValue: 1,
+          duration: motion.normal,
+          delay: wait,
+          easing: easeOut,
+          useNativeDriver: native,
+        });
     a.start();
     return () => a.stop();
   }, [v, reduced, index, delay, depth]);

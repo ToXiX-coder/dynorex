@@ -45,7 +45,13 @@ function Form() {
   return (
     <Screen>
       <T v="title">Add a car</T>
-      <Field label="Year" value={v.year} onChangeText={(year) => set({ ...v, year })} keyboardType="number-pad" maxLength={4} />
+      <Field
+        label="Year"
+        value={v.year}
+        onChangeText={(year) => set({ ...v, year })}
+        keyboardType="number-pad"
+        maxLength={4}
+      />
       <Field label="Make" value={v.make} onChangeText={(make) => set({ ...v, make })} placeholder="Subaru" />
       <Field label="Model" value={v.model} onChangeText={(model) => set({ ...v, model })} placeholder="WRX" />
       <Field label="Trim (optional)" value={v.trim} onChangeText={(trim) => set({ ...v, trim })} />

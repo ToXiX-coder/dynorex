@@ -103,11 +103,11 @@ stock, and can check the frame number without you posting it.
 
 **FAQ**
 
-- *Does a battery reading prove the pack is healthy?* No. It's your reading with a date, and buyers see a history
+- _Does a battery reading prove the pack is healthy?_ No. It's your reading with a date, and buyers see a history
   of them. A meter at the sale is still worth doing.
-- *Does it check if a bike is stolen?* No. It links the buyer to Bike Index to search themselves. Not finding a
+- _Does it check if a bike is stolen?_ No. It links the buyer to Bike Index to search themselves. Not finding a
   bike there doesn't prove anything.
-- *Off-road bikes?* Mark yours off-road only or street legal. Dynorex shows it as you say.
+- _Off-road bikes?_ Mark yours off-road only or street legal. Dynorex shows it as you say.
 
 Meta title: Dynorex: a build record for your e-moto
 Meta description: Log controller and battery mods and battery checks. Share it with buyers, hand it over when you

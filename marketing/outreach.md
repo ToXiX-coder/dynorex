@@ -37,6 +37,7 @@ mods, and the shop that did the work can confirm it with one tap. Can I show you
 use it?"
 
 **Replies:**
+
 - Yes: thank them, ask for the best email or phone for the confirm link, and add them to the beta list.
 - No: ask one question, "What would make it worth it?" Write the answer in the Learnings table.
 - "Tell me more": offer the 30-second demo on your phone.
@@ -55,7 +56,7 @@ it up with you.
 **Follow-up (3 days later):** No worries if not. If you do try it, I'd love to hear if buyers asked about it.
 
 **After the sale (the price test):** the beta is free and stays free for them. This is how the deck's
-"[__] sellers who say they'd pay [$__]" gets a real number. Ask in this order, and write the answers down word for
+"[**] sellers who say they'd pay [$**]" gets a real number. Ask in this order, and write the answers down word for
 word:
 
 1. Did any buyer open the buyer's link or ask about the record?

@@ -27,11 +27,11 @@ function fields(line) {
   for (let i = 0; i < line.length; i++) {
     const c = line[i];
     if (quoted) {
-      if (c === '"' && line[i + 1] === '"') (cur += '"'), i++;
+      if (c === '"' && line[i + 1] === '"') ((cur += '"'), i++);
       else if (c === '"') quoted = false;
       else cur += c;
     } else if (c === '"') quoted = true;
-    else if (c === ",") out.push(cur), (cur = "");
+    else if (c === ",") (out.push(cur), (cur = ""));
     else cur += c;
   }
   out.push(cur);
@@ -69,7 +69,7 @@ for (const line of lines.slice(1)) {
     found.set(make, byModel);
     const key = model.toLowerCase();
     const entry = byModel.get(key) ?? { name: model, newest: year, years: new Set() };
-    if (year > entry.newest) (entry.name = model), (entry.newest = year);
+    if (year > entry.newest) ((entry.name = model), (entry.newest = year));
     entry.years.add(year);
     byModel.set(key, entry);
   }
@@ -100,4 +100,6 @@ mkdirSync(new URL("../src/data/", import.meta.url), { recursive: true });
 writeFileSync(new URL("../src/data/modelCatalog.json", import.meta.url), JSON.stringify(out) + "\n");
 const count = Object.values(out).reduce((n, m) => n + Object.keys(m).length, 0);
 const missing = makes.filter((m) => !out[m]);
-console.log(`Wrote ${count} models across ${Object.keys(out).length} makes.${missing.length ? ` Not in EPA data: ${missing.join(", ")}` : ""}`);
+console.log(
+  `Wrote ${count} models across ${Object.keys(out).length} makes.${missing.length ? ` Not in EPA data: ${missing.join(", ")}` : ""}`,
+);

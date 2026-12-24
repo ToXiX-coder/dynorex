@@ -39,7 +39,14 @@ export function T({
   style,
   children,
   ...rest
-}: { v?: Variant; muted?: boolean; style?: StyleProp<TextStyle>; children: ReactNode; selectable?: boolean; numberOfLines?: number }) {
+}: {
+  v?: Variant;
+  muted?: boolean;
+  style?: StyleProp<TextStyle>;
+  children: ReactNode;
+  selectable?: boolean;
+  numberOfLines?: number;
+}) {
   return (
     <Text style={[t[v], muted && { color: color.muted }, style]} {...rest}>
       {children}
@@ -138,16 +145,34 @@ export function Choices<K extends string>({
   );
 }
 
-export function Card({ children, style, onPress }: { children: ReactNode; style?: StyleProp<ViewStyle>; onPress?: () => void }) {
+export function Card({
+  children,
+  style,
+  onPress,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  onPress?: () => void;
+}) {
   if (!onPress) return <View style={[k.card, style]}>{children}</View>;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [k.card, pressed && { opacity: 0.85 }, style]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [k.card, pressed && { opacity: 0.85 }, style]}
+    >
       {children}
     </Pressable>
   );
 }
 
-export function Notice({ tone = "info", children }: { tone?: "info" | "flag" | "stamp" | "danger"; children: ReactNode }) {
+export function Notice({
+  tone = "info",
+  children,
+}: {
+  tone?: "info" | "flag" | "stamp" | "danger";
+  children: ReactNode;
+}) {
   const bg = { info: color.card, flag: color.flagTint, stamp: color.stampTint, danger: color.flagTint }[tone];
   const fg = { info: color.ink, flag: color.flag, stamp: color.stamp, danger: color.danger }[tone];
   return (
@@ -171,7 +196,14 @@ export function Loading() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.paper },
   scroll: { paddingBottom: space.xxl },
-  column: { width: "100%", maxWidth: 720, alignSelf: "center", paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.lg },
+  column: {
+    width: "100%",
+    maxWidth: 720,
+    alignSelf: "center",
+    paddingHorizontal: space.lg,
+    paddingTop: space.lg,
+    gap: space.lg,
+  },
   demo: { backgroundColor: color.ink, paddingVertical: 4, alignItems: "center" },
   demoText: { color: color.paper, fontFamily: font.mono, fontSize: size.label, letterSpacing: 1.5 },
 });
@@ -180,11 +212,26 @@ const t = StyleSheet.create({
   heading: { fontFamily: font.serif, fontSize: size.heading, lineHeight: 26, color: color.ink, fontWeight: "700" },
   body: { fontFamily: font.sans, fontSize: size.body, lineHeight: 23, color: color.ink },
   small: { fontFamily: font.sans, fontSize: size.small, lineHeight: 20, color: color.ink },
-  label: { fontFamily: font.sans, fontSize: size.label, lineHeight: 16, color: color.muted, fontWeight: "700", letterSpacing: 1, textTransform: "uppercase" },
+  label: {
+    fontFamily: font.sans,
+    fontSize: size.label,
+    lineHeight: 16,
+    color: color.muted,
+    fontWeight: "700",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
   mono: { fontFamily: font.mono, fontSize: size.small, lineHeight: 20, color: color.ink },
 });
 const b = StyleSheet.create({
-  base: { minHeight: 48, borderRadius: radius, paddingHorizontal: space.lg, alignItems: "center", justifyContent: "center", borderWidth: 1.5 },
+  base: {
+    minHeight: 48,
+    borderRadius: radius,
+    paddingHorizontal: space.lg,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+  },
   primary: { backgroundColor: color.accent, borderColor: color.accent },
   secondary: { backgroundColor: "transparent", borderColor: color.accent },
   danger: { backgroundColor: "transparent", borderColor: color.danger },
@@ -198,8 +245,15 @@ const b = StyleSheet.create({
 const f = StyleSheet.create({
   wrap: { gap: 6 },
   input: {
-    minHeight: 48, borderWidth: 1, borderColor: color.rule, borderRadius: radius, backgroundColor: color.card,
-    paddingHorizontal: space.md, fontFamily: font.sans, fontSize: size.body, color: color.ink,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: color.rule,
+    borderRadius: radius,
+    backgroundColor: color.card,
+    paddingHorizontal: space.md,
+    fontFamily: font.sans,
+    fontSize: size.body,
+    color: color.ink,
   },
   multi: { minHeight: 96, paddingTop: space.md, textAlignVertical: "top" },
   inputError: { borderColor: color.danger },
@@ -208,13 +262,28 @@ const f = StyleSheet.create({
 });
 const c = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: 20, borderWidth: 1, borderColor: color.rule, backgroundColor: color.card, justifyContent: "center" },
+  chip: {
+    minHeight: 40,
+    paddingHorizontal: space.md,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: color.rule,
+    backgroundColor: color.card,
+    justifyContent: "center",
+  },
   chipOn: { backgroundColor: color.ink, borderColor: color.ink },
   text: { fontFamily: font.sans, fontSize: size.small, color: color.ink },
   textOn: { color: color.paper, fontWeight: "700" },
 });
 const k = StyleSheet.create({
-  card: { backgroundColor: color.card, borderRadius: radius, borderWidth: 1, borderColor: color.rule, padding: space.lg, gap: space.sm },
+  card: {
+    backgroundColor: color.card,
+    borderRadius: radius,
+    borderWidth: 1,
+    borderColor: color.rule,
+    padding: space.lg,
+    gap: space.sm,
+  },
   notice: { borderRadius: radius, borderWidth: 1, padding: space.md },
   rule: { height: 1, backgroundColor: color.rule },
 });

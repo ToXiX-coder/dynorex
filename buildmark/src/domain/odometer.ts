@@ -17,7 +17,8 @@ export function readings(entries: Entry[]): Reading[] {
   const raw: Omit<Reading, "backwards">[] = [];
   for (const e of entries) {
     if (e.withdrawnAt) continue;
-    if (e.odometer != null) raw.push({ entryId: e.id, on: e.performedOn, miles: toMiles(e.odometer, e.odometerUnit), source: "owner" });
+    if (e.odometer != null)
+      raw.push({ entryId: e.id, on: e.performedOn, miles: toMiles(e.odometer, e.odometerUnit), source: "owner" });
     const c = e.confirmation;
     if (c?.decision === "confirmed" && c.odometer != null) {
       raw.push({ entryId: e.id, on: e.performedOn, miles: toMiles(c.odometer, e.odometerUnit), source: "shop" });
@@ -34,6 +35,10 @@ export function readings(entries: Entry[]): Reading[] {
 
 /** Entry ids whose reading is lower than one recorded on an earlier date. */
 export const backwardsEntries = (entries: Entry[]) =>
-  new Set(readings(entries).filter((r) => r.backwards).map((r) => r.entryId));
+  new Set(
+    readings(entries)
+      .filter((r) => r.backwards)
+      .map((r) => r.entryId),
+  );
 
 export const formatMiles = (n: number) => `${n.toLocaleString("en-US")} mi`;

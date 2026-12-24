@@ -37,7 +37,10 @@ export async function freshDb(): Promise<PGlite> {
   if (!template) {
     const db = await PGlite.create();
     await db.exec(SUPABASE_SHIM);
-    for (const f of fs.readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort()) {
+    for (const f of fs
+      .readdirSync(MIGRATIONS_DIR)
+      .filter((f) => f.endsWith(".sql"))
+      .sort()) {
       await db.exec(fs.readFileSync(path.join(MIGRATIONS_DIR, f), "utf8"));
     }
     template = await db.dumpDataDir();

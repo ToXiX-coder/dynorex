@@ -18,7 +18,11 @@ export function inRanges(ranges: string, year: number): boolean {
 const byMake = new Map(Object.entries(data as Catalog).map(([make, models]) => [make.toLowerCase(), models]));
 
 /** The make's models for that year, alphabetical; empty when the make or year isn't in the catalog. */
-export function catalogModels(make: string, year: number, catalog: Map<string, Record<string, string>> = byMake): string[] {
+export function catalogModels(
+  make: string,
+  year: number,
+  catalog: Map<string, Record<string, string>> = byMake,
+): string[] {
   const models = catalog.get(make.trim().toLowerCase());
   if (!models || !Number.isInteger(year)) return [];
   return Object.entries(models)

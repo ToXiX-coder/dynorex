@@ -40,7 +40,9 @@ function AddButton() {
       <Animated.View
         style={[
           styles.fab,
-          { transform: [{ skewX: "-12deg" }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.88] }) }] },
+          {
+            transform: [{ skewX: "-12deg" }, { scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 0.88] }) }],
+          },
         ]}
       >
         <Animated.View

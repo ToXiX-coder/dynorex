@@ -32,7 +32,11 @@ export function Segmented<T extends string | number>({
             onPress={() => onChange(o.id)}
             style={({ pressed }) => [styles.seg, on && styles.on, pressed && !on && styles.pressed]}
           >
-            <Text variant={on ? "bodyStrong" : "body"} style={{ color: on ? color.background : color.text }} numberOfLines={1}>
+            <Text
+              variant={on ? "bodyStrong" : "body"}
+              style={{ color: on ? color.background : color.text }}
+              numberOfLines={1}
+            >
               {o.label}
             </Text>
           </Pressable>

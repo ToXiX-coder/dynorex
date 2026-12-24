@@ -56,17 +56,26 @@ export function supabaseApi(sb: SupabaseClient): Api {
       const [receipts, confirmations, revisions] = await Promise.all([
         sb.from("receipts").select("*").in("entry_id", ids).is("removed_at", null).order("uploaded_at"),
         sb.from("confirmations").select("*").in("entry_id", ids).order("at", { ascending: false }),
-        sb.from("entry_revisions").select("entry_id, rev, reason, changed, edited_at").in("entry_id", ids).order("edited_at"),
+        sb
+          .from("entry_revisions")
+          .select("entry_id, rev, reason, changed, edited_at")
+          .in("entry_id", ids)
+          .order("edited_at"),
       ]);
       const by = (list: Record<string, any>[], id: string) => list.filter((x) => x.entry_id === id);
-      const rec = check(receipts), con = check(confirmations), rev = check(revisions);
-      return rows.map((e) => toEntry(e, { receipts: by(rec, e.id), confirmation: by(con, e.id)[0] ?? null, revisions: by(rev, e.id) }));
+      const rec = check(receipts),
+        con = check(confirmations),
+        rev = check(revisions);
+      return rows.map((e) =>
+        toEntry(e, { receipts: by(rec, e.id), confirmation: by(con, e.id)[0] ?? null, revisions: by(rev, e.id) }),
+      );
     },
     async addEntry(carId, input) {
       const row = check(await sb.from("entries").insert(entryColumns(carId, input)).select("id").single());
       return row.id as string;
     },
-    reviseEntry: (entryId, patch, reason) => rpc("revise_entry", { p_entry: entryId, p_patch: patch, p_reason: reason }),
+    reviseEntry: (entryId, patch, reason) =>
+      rpc("revise_entry", { p_entry: entryId, p_patch: patch, p_reason: reason }),
     withdrawEntry: (entryId, reason) => rpc("withdraw_entry", { p_entry: entryId, p_reason: reason }),
 
     async addReceipt(entryId, kind, file) {
@@ -79,7 +88,13 @@ export function supabaseApi(sb: SupabaseClient): Api {
       const path = `${me}/${entryId}/${Crypto.randomUUID()}.${ext}`;
       const up = await sb.storage.from("receipts").upload(path, bytes, { contentType: file.mimeType, upsert: false });
       if (up.error) throw new ApiError("upload_failed");
-      await rpc("add_receipt", { p_entry: entryId, p_kind: kind, p_path: path, p_sha256: sha256, p_size: bytes.byteLength });
+      await rpc("add_receipt", {
+        p_entry: entryId,
+        p_kind: kind,
+        p_path: path,
+        p_sha256: sha256,
+        p_size: bytes.byteLength,
+      });
     },
     removeReceipt: (id) => rpc("remove_receipt", { p_receipt: id }),
 

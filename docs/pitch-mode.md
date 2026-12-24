@@ -58,4 +58,3 @@ Expo Go can show everything except in-app purchase sheets and push; pitch mode n
 ## Showing the animations on any computer
 
 If the computer is set to reduce motion (Windows: Settings > Accessibility > Visual effects > Animation effects off), the app plays its still version, as it should. For a demo, open it once with `?motion=full` (for example `http://localhost:8082/garage?motion=full`): every animation plays for the rest of that browser tab's session. Phones always follow their own setting. The landing page does the same with `#motion`.
-

@@ -169,71 +169,73 @@ export default function Search() {
         <EmptyState message={ERROR_COPY.searchEmpty.title} detail={ERROR_COPY.searchEmpty.body} />
       ) : (
         <>
-        {(hits ?? []).some((h) => h.kind === "build" || h.kind === "mod") ? (
-          <View style={styles.ideas} accessibilityLabel="Show only">
-            {VEHICLE_KINDS.map((k) => (
-              <Chip
-                key={k.id}
-                label={kindPlural(k.id)}
-                selected={only === k.id}
-                onPress={() => setOnly((cur) => (cur === k.id ? null : k.id))}
-              />
-            ))}
-          </View>
-        ) : null}
-        {GROUPS.filter((g) => (V2_PATH[g.kind] ? (g.kind === "route" ? flags.line : flags.paddock) : true)).map((g) => {
-          const items = (hits ?? []).filter(
-            (h) =>
-              h.kind === g.kind &&
-              (!only || (h.kind !== "build" && h.kind !== "mod") || (kinds[h.vehicle_id ?? ""] ?? "car") === only),
-          );
-          if (!items.length) return null;
-          return (
-            <View key={g.kind} style={{ gap: space.sm }}>
-              <Text variant="section" accessibilityRole="header">
-                {g.label}
-              </Text>
-              {items.map((h) => (
-                <Pressable
-                  key={`${h.kind}-${h.id}`}
-                  accessibilityRole="link"
-                  accessibilityLabel={[h.label, h.sublabel].filter(Boolean).join(", ")}
-                  onPress={() => open(h)}
-                  style={withPress({ minHeight: touch.min })}
-                >
-                  <Card style={styles.row}>
-                    {h.kind === "user" ? (
-                      <Avatar username={h.label.replace(/^@/, "")} name={h.sublabel || null} size={56} />
-                    ) : V2_PATH[h.kind] ? (
-                      <View style={[styles.thumb, styles.initial]}>
-                        <Text variant="caption" accent>
-                          {h.kind.toUpperCase()}
-                        </Text>
-                      </View>
-                    ) : (
-                      <PublicImage
-                        uri={h.vehicle_id ? media.heroes[h.vehicle_id] : undefined}
-                        expected={h.has_hero}
-                        alt=""
-                        style={styles.thumb}
-                      />
-                    )}
-                    <View style={{ flex: 1, gap: space.xxs }}>
-                      <Text variant="bodyStrong" numberOfLines={1}>
-                        {h.label}
-                      </Text>
-                      {h.sublabel ? (
-                        <Text variant="caption" muted numberOfLines={1}>
-                          {h.sublabel}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </Card>
-                </Pressable>
+          {(hits ?? []).some((h) => h.kind === "build" || h.kind === "mod") ? (
+            <View style={styles.ideas} accessibilityLabel="Show only">
+              {VEHICLE_KINDS.map((k) => (
+                <Chip
+                  key={k.id}
+                  label={kindPlural(k.id)}
+                  selected={only === k.id}
+                  onPress={() => setOnly((cur) => (cur === k.id ? null : k.id))}
+                />
               ))}
             </View>
-          );
-        })}
+          ) : null}
+          {GROUPS.filter((g) => (V2_PATH[g.kind] ? (g.kind === "route" ? flags.line : flags.paddock) : true)).map(
+            (g) => {
+              const items = (hits ?? []).filter(
+                (h) =>
+                  h.kind === g.kind &&
+                  (!only || (h.kind !== "build" && h.kind !== "mod") || (kinds[h.vehicle_id ?? ""] ?? "car") === only),
+              );
+              if (!items.length) return null;
+              return (
+                <View key={g.kind} style={{ gap: space.sm }}>
+                  <Text variant="section" accessibilityRole="header">
+                    {g.label}
+                  </Text>
+                  {items.map((h) => (
+                    <Pressable
+                      key={`${h.kind}-${h.id}`}
+                      accessibilityRole="link"
+                      accessibilityLabel={[h.label, h.sublabel].filter(Boolean).join(", ")}
+                      onPress={() => open(h)}
+                      style={withPress({ minHeight: touch.min })}
+                    >
+                      <Card style={styles.row}>
+                        {h.kind === "user" ? (
+                          <Avatar username={h.label.replace(/^@/, "")} name={h.sublabel || null} size={56} />
+                        ) : V2_PATH[h.kind] ? (
+                          <View style={[styles.thumb, styles.initial]}>
+                            <Text variant="caption" accent>
+                              {h.kind.toUpperCase()}
+                            </Text>
+                          </View>
+                        ) : (
+                          <PublicImage
+                            uri={h.vehicle_id ? media.heroes[h.vehicle_id] : undefined}
+                            expected={h.has_hero}
+                            alt=""
+                            style={styles.thumb}
+                          />
+                        )}
+                        <View style={{ flex: 1, gap: space.xxs }}>
+                          <Text variant="bodyStrong" numberOfLines={1}>
+                            {h.label}
+                          </Text>
+                          {h.sublabel ? (
+                            <Text variant="caption" muted numberOfLines={1}>
+                              {h.sublabel}
+                            </Text>
+                          ) : null}
+                        </View>
+                      </Card>
+                    </Pressable>
+                  ))}
+                </View>
+              );
+            },
+          )}
         </>
       )}
     </Screen>

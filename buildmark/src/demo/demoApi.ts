@@ -15,10 +15,21 @@ const hex = () => Array.from({ length: 64 }, () => Math.floor(Math.random() * 16
 const now = () => new Date().toISOString();
 
 const COLS: Record<string, keyof Entry> = {
-  category: "category", title: "title", part_brand: "partBrand", part_number: "partNumber", carb_eo: "carbEo",
-  compliance: "compliance", installer_type: "installerType", installer_name: "installerName",
-  performed_on: "performedOn", odometer: "odometer", odometer_unit: "odometerUnit", cost_cents: "costCents",
-  notes: "notes", dyno_whp: "dynoWhp", dyno_wtq: "dynoWtq",
+  category: "category",
+  title: "title",
+  part_brand: "partBrand",
+  part_number: "partNumber",
+  carb_eo: "carbEo",
+  compliance: "compliance",
+  installer_type: "installerType",
+  installer_name: "installerName",
+  performed_on: "performedOn",
+  odometer: "odometer",
+  odometer_unit: "odometerUnit",
+  cost_cents: "costCents",
+  notes: "notes",
+  dyno_whp: "dynoWhp",
+  dyno_wtq: "dynoWtq",
 };
 
 export function demoApi(): Api {
@@ -48,14 +59,32 @@ export function demoApi(): Api {
   return {
     async myCars() {
       await wait();
-      return clone(cars.map(({ id, year, make, model, trim, nickname, vin, archived }) => ({
-        id, year, make, model, trim, nickname, vin: archived ? null : vin, archived,
-      })));
+      return clone(
+        cars.map(({ id, year, make, model, trim, nickname, vin, archived }) => ({
+          id,
+          year,
+          make,
+          model,
+          trim,
+          nickname,
+          vin: archived ? null : vin,
+          archived,
+        })),
+      );
     },
     async addCar(c) {
       await wait();
       const id = `demo-car${++ids}`;
-      cars.unshift({ ...c, id, nickname: null, archived: false, owners: 1, ownerSince: now(), shareToken: null, transferExpires: null });
+      cars.unshift({
+        ...c,
+        id,
+        nickname: null,
+        archived: false,
+        owners: 1,
+        ownerSince: now(),
+        shareToken: null,
+        transferExpires: null,
+      });
       return id;
     },
     async setVin(carId, vin) {
@@ -79,8 +108,16 @@ export function demoApi(): Api {
       owned(carId);
       const id = `demo-e${++ids}`;
       entries.push({
-        ...input, id, carId, rev: 1, createdAt: now(), withdrawnAt: null, withdrawReason: null,
-        receipts: [], confirmation: null, revisions: [],
+        ...input,
+        id,
+        carId,
+        rev: 1,
+        createdAt: now(),
+        withdrawnAt: null,
+        withdrawReason: null,
+        receipts: [],
+        confirmation: null,
+        revisions: [],
       });
       return id;
     },
@@ -113,7 +150,9 @@ export function demoApi(): Api {
       const r = e.receipts.find((x) => x.id === receiptId)!;
       e.receipts = e.receipts.filter((x) => x.id !== receiptId);
       e.revisions.push({
-        rev: e.rev, at: now(), changed: ["receipts"],
+        rev: e.rev,
+        at: now(),
+        changed: ["receipts"],
         reason: `Removed a ${r.kind === "receipt" ? "receipt" : "dyno sheet"} uploaded ${r.uploadedAt.slice(0, 10)}`,
       });
     },
@@ -132,7 +171,9 @@ export function demoApi(): Api {
     },
     async myConfirmLink(entryId) {
       const e = entry(entryId);
-      return Object.entries(shopLinks).find(([, l]) => l.entryId === entryId && l.rev === e.rev && !l.closed)?.[0] ?? null;
+      return (
+        Object.entries(shopLinks).find(([, l]) => l.entryId === entryId && l.rev === e.rev && !l.closed)?.[0] ?? null
+      );
     },
     async shopView(token) {
       await wait();

@@ -159,7 +159,17 @@ const BIKE_GROUND = { motorcycle: 184, ebike: 182 } as const;
  * Side profiles for motorcycles and e-bikes, front to the left like the cars: painted tank or frame, dark mechanicals,
  * a lit headlamp and the shared wheel styles. Same studio, same lighting, so a mixed garage reads as one set.
  */
-function BikeDrawing({ kind, paint, id, ground }: { kind: "motorcycle" | "ebike"; paint: string; id: string; ground: number }) {
+function BikeDrawing({
+  kind,
+  paint,
+  id,
+  ground,
+}: {
+  kind: "motorcycle" | "ebike";
+  paint: string;
+  id: string;
+  ground: number;
+}) {
   const shadow = <Ellipse cx={200} cy={ground} rx={150} ry={7} fill={`url(#${id}-shadow)`} />;
   if (kind === "motorcycle") {
     const cy = ground - 34;
@@ -170,7 +180,13 @@ function BikeDrawing({ kind, paint, id, ground }: { kind: "motorcycle" | "ebike"
         <Line x1={290} y1={cy} x2={222} y2={cy - 18} stroke="#2a2d33" strokeWidth={7} strokeLinecap="round" />
         <Rect x={168} y={cy - 46} width={66} height={42} rx={8} fill="#24272c" />
         <Rect x={176} y={cy - 40} width={22} height={30} rx={3} fill="#33373e" />
-        <Path d={`M226 ${cy - 6}L298 ${cy - 16}L322 ${cy - 24}`} stroke="#8d939b" strokeWidth={7} strokeLinecap="round" fill="none" />
+        <Path
+          d={`M226 ${cy - 6}L298 ${cy - 16}L322 ${cy - 24}`}
+          stroke="#8d939b"
+          strokeWidth={7}
+          strokeLinecap="round"
+          fill="none"
+        />
         {/* frame and fork */}
         <Line x1={150} y1={cy - 58} x2={240} y2={cy - 50} stroke="#1a1c20" strokeWidth={6} />
         <Line x1={110} y1={cy} x2={148} y2={cy - 76} stroke="#9aa0a8" strokeWidth={6} strokeLinecap="round" />
@@ -180,10 +196,22 @@ function BikeDrawing({ kind, paint, id, ground }: { kind: "motorcycle" | "ebike"
           d={`M148 ${cy - 58}C156 ${cy - 82} 206 ${cy - 86} 232 ${cy - 68}L238 ${cy - 52}L156 ${cy - 48}Z`}
           fill={`url(#${id}-paint)`}
         />
-        <Path d={`M162 ${cy - 70}C178 ${cy - 80} 204 ${cy - 80} 220 ${cy - 72}`} stroke={shade(paint, 0.55)} strokeWidth={1.6} fill="none" opacity={0.8} />
-        <Path d={`M232 ${cy - 64}L298 ${cy - 60}C306 ${cy - 59} 308 ${cy - 54} 302 ${cy - 50}L238 ${cy - 50}Z`} fill="#16181b" />
+        <Path
+          d={`M162 ${cy - 70}C178 ${cy - 80} 204 ${cy - 80} 220 ${cy - 72}`}
+          stroke={shade(paint, 0.55)}
+          strokeWidth={1.6}
+          fill="none"
+          opacity={0.8}
+        />
+        <Path
+          d={`M232 ${cy - 64}L298 ${cy - 60}C306 ${cy - 59} 308 ${cy - 54} 302 ${cy - 50}L238 ${cy - 50}Z`}
+          fill="#16181b"
+        />
         <Path d={`M292 ${cy - 62}L334 ${cy - 72}L338 ${cy - 66}L302 ${cy - 52}Z`} fill={`url(#${id}-paint)`} />
-        <Path d={`M140 ${cy - 82}C126 ${cy - 76} 122 ${cy - 58} 132 ${cy - 50}L150 ${cy - 56}Z`} fill={`url(#${id}-paint)`} />
+        <Path
+          d={`M140 ${cy - 82}C126 ${cy - 76} 122 ${cy - 58} 132 ${cy - 50}L150 ${cy - 56}Z`}
+          fill={`url(#${id}-paint)`}
+        />
         {/* lamps */}
         <Ellipse cx={124} cy={cy - 64} rx={24} ry={10} fill={`url(#${id}-head)`} opacity={0.6} />
         <Circle cx={130} cy={cy - 64} r={5} fill="#F2EFE8" />
@@ -215,22 +243,65 @@ function BikeDrawing({ kind, paint, id, ground }: { kind: "motorcycle" | "ebike"
       {/* upside-down fork and the rear shock */}
       <Line x1={F.x} y1={F.y} x2={H.x - 6} y2={H.y + 34} stroke="#9aa0a8" strokeWidth={6} strokeLinecap="round" />
       <Line x1={H.x - 6} y1={H.y + 34} x2={H.x} y2={H.y + 6} stroke="#2a2d33" strokeWidth={8} strokeLinecap="round" />
-      <Line x1={pivot.x + 6} y1={pivot.y - 44} x2={pivot.x + 30} y2={pivot.y - 6} stroke="#d9b63c" strokeWidth={5} strokeDasharray="3 2" />
+      <Line
+        x1={pivot.x + 6}
+        y1={pivot.y - 44}
+        x2={pivot.x + 30}
+        y2={pivot.y - 6}
+        stroke="#d9b63c"
+        strokeWidth={5}
+        strokeDasharray="3 2"
+      />
       {/* spine frame, the battery box with its lime seam, and a painted side panel over it */}
-      <Path d={`M${H.x} ${H.y + 8}L${pivot.x + 10} ${pivot.y - 48}L${pivot.x + 4} ${pivot.y}`} stroke="#3a3f47" strokeWidth={7} fill="none" strokeLinejoin="round" />
+      <Path
+        d={`M${H.x} ${H.y + 8}L${pivot.x + 10} ${pivot.y - 48}L${pivot.x + 4} ${pivot.y}`}
+        stroke="#3a3f47"
+        strokeWidth={7}
+        fill="none"
+        strokeLinejoin="round"
+      />
       <Rect x={H.x + 14} y={cy - 66} width={58} height={44} rx={6} fill="#24272c" />
       <Line x1={H.x + 18} y1={cy - 44} x2={H.x + 68} y2={cy - 44} stroke="#AAFF00" strokeWidth={1.2} opacity={0.7} />
-      <Path d={`M${H.x + 10} ${cy - 72}L${H.x + 76} ${cy - 76}L${H.x + 70} ${cy - 50}L${H.x + 18} ${cy - 46}Z`} fill={`url(#${id}-paint)`} />
+      <Path
+        d={`M${H.x + 10} ${cy - 72}L${H.x + 76} ${cy - 76}L${H.x + 70} ${cy - 50}L${H.x + 18} ${cy - 46}Z`}
+        fill={`url(#${id}-paint)`}
+      />
       {/* long flat seat running back into the tail plastic and rear fender */}
-      <Path d={`M${H.x + 40} ${cy - 84}L${R.x + 6} ${cy - 92}L${R.x + 8} ${cy - 84}L${H.x + 44} ${cy - 76}Z`} fill="#16181b" />
-      <Path d={`M${R.x - 8} ${cy - 86}L${R.x + 46} ${cy - 104}L${R.x + 48} ${cy - 96}L${R.x + 4} ${cy - 74}Z`} fill={`url(#${id}-paint)`} />
+      <Path
+        d={`M${H.x + 40} ${cy - 84}L${R.x + 6} ${cy - 92}L${R.x + 8} ${cy - 84}L${H.x + 44} ${cy - 76}Z`}
+        fill="#16181b"
+      />
+      <Path
+        d={`M${R.x - 8} ${cy - 86}L${R.x + 46} ${cy - 104}L${R.x + 48} ${cy - 96}L${R.x + 4} ${cy - 74}Z`}
+        fill={`url(#${id}-paint)`}
+      />
       {/* high front fender, number plate with the lamp, bars on risers */}
-      <Path d={`M${H.x - 4} ${H.y + 30}L${F.x - 18} ${H.y + 38}L${F.x - 22} ${H.y + 44}L${H.x - 6} ${H.y + 40}Z`} fill={`url(#${id}-paint)`} />
-      <Path d={`M${H.x - 4} ${H.y - 2}L${H.x - 16} ${H.y + 4}L${H.x - 18} ${H.y + 30}L${H.x - 2} ${H.y + 24}Z`} fill={`url(#${id}-paint)`} />
+      <Path
+        d={`M${H.x - 4} ${H.y + 30}L${F.x - 18} ${H.y + 38}L${F.x - 22} ${H.y + 44}L${H.x - 6} ${H.y + 40}Z`}
+        fill={`url(#${id}-paint)`}
+      />
+      <Path
+        d={`M${H.x - 4} ${H.y - 2}L${H.x - 16} ${H.y + 4}L${H.x - 18} ${H.y + 30}L${H.x - 2} ${H.y + 24}Z`}
+        fill={`url(#${id}-paint)`}
+      />
       <Ellipse cx={H.x - 24} cy={H.y + 16} rx={20} ry={9} fill={`url(#${id}-head)`} opacity={0.6} />
       <Circle cx={H.x - 12} cy={H.y + 16} r={4} fill="#F2EFE8" />
-      <Path d={`M${H.x} ${H.y}L${H.x + 4} ${H.y - 10}L${H.x + 22} ${H.y - 14}`} stroke="#1a1c20" strokeWidth={4} strokeLinecap="round" fill="none" />
-      <Line x1={pivot.x - 18} y1={pivot.y + 4} x2={pivot.x - 2} y2={pivot.y + 4} stroke="#8d939b" strokeWidth={3} strokeLinecap="round" />
+      <Path
+        d={`M${H.x} ${H.y}L${H.x + 4} ${H.y - 10}L${H.x + 22} ${H.y - 14}`}
+        stroke="#1a1c20"
+        strokeWidth={4}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <Line
+        x1={pivot.x - 18}
+        y1={pivot.y + 4}
+        x2={pivot.x - 2}
+        y2={pivot.y + 4}
+        stroke="#8d939b"
+        strokeWidth={3}
+        strokeLinecap="round"
+      />
       <Rect x={R.x + 42} y={cy - 104} width={6} height={4} rx={1.5} fill="#ff2a2a" />
     </G>
   );
@@ -384,101 +455,101 @@ export const VehicleArt = memo(function VehicleArt({
           {bike ? (
             <BikeDrawing kind={bike} paint={paint} id={id} ground={ground} />
           ) : (
-          <>
-          {/* floor reflection, faded into the floor */}
-          <G transform={`translate(0 ${ground * 2}) scale(1 -1)`} opacity={0.18}>
-            <Path d={s.body} fill={paint} />
-          </G>
-          <Rect x={-200} y={ground} width={800} height={200 - ground} fill={`url(#${id}-fade)`} />
-          <Ellipse cx={(s.wheels[0] + s.wheels[1]) / 2} cy={ground} rx={190} ry={9} fill={`url(#${id}-shadow)`} />
+            <>
+              {/* floor reflection, faded into the floor */}
+              <G transform={`translate(0 ${ground * 2}) scale(1 -1)`} opacity={0.18}>
+                <Path d={s.body} fill={paint} />
+              </G>
+              <Rect x={-200} y={ground} width={800} height={200 - ground} fill={`url(#${id}-fade)`} />
+              <Ellipse cx={(s.wheels[0] + s.wheels[1]) / 2} cy={ground} rx={190} ry={9} fill={`url(#${id}-shadow)`} />
 
-          {/* deep wheel-arch shadows behind the body */}
-          <Circle cx={s.wheels[0]} cy={s.cy} r={s.r + 4} fill="#050506" />
-          <Circle cx={s.wheels[1]} cy={s.cy} r={s.r + 4} fill="#050506" />
+              {/* deep wheel-arch shadows behind the body */}
+              <Circle cx={s.wheels[0]} cy={s.cy} r={s.r + 4} fill="#050506" />
+              <Circle cx={s.wheels[1]} cy={s.cy} r={s.r + 4} fill="#050506" />
 
-          {/* body with shaded layers clipped to its outline */}
-          <Path d={s.body} fill={`url(#${id}-paint)`} />
-          <G clipPath={`url(#${id}-body)`}>
-            {/* rocker panel in shadow */}
-            <Rect x={0} y={lampY + 16} width={400} height={60} fill="#000" opacity={0.35} />
-            {/* specular sweep */}
-            <Polygon
-              points={`${front + 70},20 ${front + 120},20 ${front + 70},200 ${front + 20},200`}
-              fill="#fff"
-              opacity={0.08}
-            />
-            <Polygon
-              points={`${rear - 90},20 ${rear - 76},20 ${rear - 126},200 ${rear - 140},200`}
-              fill="#fff"
-              opacity={0.06}
-            />
-            {/* shoulder crease catching the light */}
-            <Line
-              x1={front + 26}
-              y1={lampY - 6}
-              x2={rear - 22}
-              y2={lampY - 8}
-              stroke={shade(paint, 0.55)}
-              strokeWidth={1.4}
-              opacity={0.8}
-            />
-            <Line
-              x1={front + 26}
-              y1={lampY - 4.5}
-              x2={rear - 22}
-              y2={lampY - 6.5}
-              stroke="#000"
-              strokeWidth={1}
-              opacity={0.25}
-            />
-          </G>
-          {/* crisp outline */}
-          <Path d={s.body} fill="none" stroke={shade(paint, -0.7)} strokeWidth={1} opacity={0.6} />
+              {/* body with shaded layers clipped to its outline */}
+              <Path d={s.body} fill={`url(#${id}-paint)`} />
+              <G clipPath={`url(#${id}-body)`}>
+                {/* rocker panel in shadow */}
+                <Rect x={0} y={lampY + 16} width={400} height={60} fill="#000" opacity={0.35} />
+                {/* specular sweep */}
+                <Polygon
+                  points={`${front + 70},20 ${front + 120},20 ${front + 70},200 ${front + 20},200`}
+                  fill="#fff"
+                  opacity={0.08}
+                />
+                <Polygon
+                  points={`${rear - 90},20 ${rear - 76},20 ${rear - 126},200 ${rear - 140},200`}
+                  fill="#fff"
+                  opacity={0.06}
+                />
+                {/* shoulder crease catching the light */}
+                <Line
+                  x1={front + 26}
+                  y1={lampY - 6}
+                  x2={rear - 22}
+                  y2={lampY - 8}
+                  stroke={shade(paint, 0.55)}
+                  strokeWidth={1.4}
+                  opacity={0.8}
+                />
+                <Line
+                  x1={front + 26}
+                  y1={lampY - 4.5}
+                  x2={rear - 22}
+                  y2={lampY - 6.5}
+                  stroke="#000"
+                  strokeWidth={1}
+                  opacity={0.25}
+                />
+              </G>
+              {/* crisp outline */}
+              <Path d={s.body} fill="none" stroke={shade(paint, -0.7)} strokeWidth={1} opacity={0.6} />
 
-          {/* glass with a reflection */}
-          {s.windows.map((w, i) => (
-            <Path key={i} d={w} fill={`url(#${id}-glass)`} stroke="#050607" strokeWidth={1.2} />
-          ))}
-          {s.extra ? <Path d={s.extra} stroke={shade(paint, -0.55)} strokeWidth={3} /> : null}
+              {/* glass with a reflection */}
+              {s.windows.map((w, i) => (
+                <Path key={i} d={w} fill={`url(#${id}-glass)`} stroke="#050607" strokeWidth={1.2} />
+              ))}
+              {s.extra ? <Path d={s.extra} stroke={shade(paint, -0.55)} strokeWidth={3} /> : null}
 
-          {/* rear wing on track builds */}
-          {wing ? (
-            <G>
-              <Line
-                x1={wing[0] - 10}
-                y1={wing[1]}
-                x2={wing[0] - 8}
-                y2={wing[1] - 13}
-                stroke="#1a1c20"
-                strokeWidth={3}
-              />
-              <Line
-                x1={wing[0] + 6}
-                y1={wing[1] + 1}
-                x2={wing[0] + 8}
-                y2={wing[1] - 13}
-                stroke="#1a1c20"
-                strokeWidth={3}
-              />
-              <Path
-                d={`M${wing[0] - 26} ${wing[1] - 14}L${wing[0] + 18} ${wing[1] - 17}L${wing[0] + 20} ${wing[1] - 11}L${wing[0] - 26} ${wing[1] - 9}Z`}
-                fill="#16181b"
-                stroke="#AAFF00"
-                strokeWidth={0.8}
-                strokeOpacity={0.7}
-              />
-            </G>
-          ) : null}
+              {/* rear wing on track builds */}
+              {wing ? (
+                <G>
+                  <Line
+                    x1={wing[0] - 10}
+                    y1={wing[1]}
+                    x2={wing[0] - 8}
+                    y2={wing[1] - 13}
+                    stroke="#1a1c20"
+                    strokeWidth={3}
+                  />
+                  <Line
+                    x1={wing[0] + 6}
+                    y1={wing[1] + 1}
+                    x2={wing[0] + 8}
+                    y2={wing[1] - 13}
+                    stroke="#1a1c20"
+                    strokeWidth={3}
+                  />
+                  <Path
+                    d={`M${wing[0] - 26} ${wing[1] - 14}L${wing[0] + 18} ${wing[1] - 17}L${wing[0] + 20} ${wing[1] - 11}L${wing[0] - 26} ${wing[1] - 9}Z`}
+                    fill="#16181b"
+                    stroke="#AAFF00"
+                    strokeWidth={0.8}
+                    strokeOpacity={0.7}
+                  />
+                </G>
+              ) : null}
 
-          {/* lamps with glow */}
-          <Ellipse cx={front + 4} cy={lampY + 3} rx={26} ry={10} fill={`url(#${id}-head)`} opacity={0.55} />
-          <Rect x={front + 3} y={lampY} width={16} height={6} rx={3} fill="#F2EFE8" />
-          <Ellipse cx={rear - 4} cy={lampY + 2} rx={18} ry={9} fill={`url(#${id}-tail)`} opacity={0.6} />
-          <Rect x={rear - 9} y={lampY - 2} width={7} height={9} rx={2} fill="#ff2a2a" />
+              {/* lamps with glow */}
+              <Ellipse cx={front + 4} cy={lampY + 3} rx={26} ry={10} fill={`url(#${id}-head)`} opacity={0.55} />
+              <Rect x={front + 3} y={lampY} width={16} height={6} rx={3} fill="#F2EFE8" />
+              <Ellipse cx={rear - 4} cy={lampY + 2} rx={18} ry={9} fill={`url(#${id}-tail)`} opacity={0.6} />
+              <Rect x={rear - 9} y={lampY - 2} width={7} height={9} rx={2} fill="#ff2a2a" />
 
-          <Wheel cx={s.wheels[0]} cy={s.cy} r={s.r} id={id} />
-          <Wheel cx={s.wheels[1]} cy={s.cy} r={s.r} id={id} />
-          </>
+              <Wheel cx={s.wheels[0]} cy={s.cy} r={s.r} id={id} />
+              <Wheel cx={s.wheels[1]} cy={s.cy} r={s.r} id={id} />
+            </>
           )}
         </Svg>
       </View>

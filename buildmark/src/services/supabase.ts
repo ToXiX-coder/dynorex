@@ -26,7 +26,10 @@ export function getSupabase(): SupabaseClient | null {
   });
   if (Platform.OS !== "web") {
     const auth = client.auth;
-    AppState.addEventListener("change", (s) => void (s === "active" ? auth.startAutoRefresh() : auth.stopAutoRefresh()));
+    AppState.addEventListener(
+      "change",
+      (s) => void (s === "active" ? auth.startAutoRefresh() : auth.stopAutoRefresh()),
+    );
   }
   return client;
 }

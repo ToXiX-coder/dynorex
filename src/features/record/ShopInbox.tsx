@@ -52,11 +52,20 @@ function Request({ r, onDone }: { r: ShopConfirmRequest; onDone: () => void }) {
   const answer = async (decision: "confirmed" | "declined") => {
     setBusy(decision);
     setError(null);
-    const res = await recordService.answerRequest(r.request_id, decision, odo ? Number(odo) : null, note.trim() || null);
+    const res = await recordService.answerRequest(
+      r.request_id,
+      decision,
+      odo ? Number(odo) : null,
+      note.trim() || null,
+    );
     setBusy(null);
     if (!res.ok) return setError(res.error);
     if (res.data === "ok") return onDone();
-    setResult(res.data === "changed" ? "The customer changed this entry since asking. They'll need to ask again." : "This request is closed.");
+    setResult(
+      res.data === "changed"
+        ? "The customer changed this entry since asking. They'll need to ask again."
+        : "This request is closed.",
+    );
   };
   return (
     <Card style={{ gap: space.xs }}>

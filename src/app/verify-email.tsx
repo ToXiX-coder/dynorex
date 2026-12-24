@@ -29,7 +29,9 @@ export default function VerifyEmail() {
         We sent a link to {user?.email ?? "your email"}. Tap it on this phone and you&apos;ll come straight back here.
       </Text>
       {resend.error ? <InlineError kind={resend.error.key} /> : null}
-      {checked ? <InlineNotice headsUp title="Not verified yet" body="Tap the link in the email, then check again." /> : null}
+      {checked ? (
+        <InlineNotice headsUp title="Not verified yet" body="Tap the link in the email, then check again." />
+      ) : null}
       <Button
         title="I've verified"
         loading={checking}

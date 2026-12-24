@@ -21,7 +21,8 @@ export default function SignIn() {
     const { data, error } = mode === "in" ? await sb.auth.signInWithPassword(creds) : await sb.auth.signUp(creds);
     setBusy(null);
     if (error) return setMsg({ tone: "danger", text: error.message });
-    if (mode === "up" && !data.session) return setMsg({ tone: "stamp", text: "Check your email to confirm your account, then sign in." });
+    if (mode === "up" && !data.session)
+      return setMsg({ tone: "stamp", text: "Check your email to confirm your account, then sign in." });
     router.replace("/");
   }
 
@@ -32,11 +33,36 @@ export default function SignIn() {
         <Notice tone="flag">Buildmark isn&apos;t connected to a backend yet, so accounts aren&apos;t available.</Notice>
       ) : (
         <>
-          <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-          <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" hint="At least 8 characters" />
+          <Field
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            autoComplete="email"
+          />
+          <Field
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoComplete="password"
+            hint="At least 8 characters"
+          />
           {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-          <Button label="Sign in" busy={busy === "in"} disabled={!email || password.length < 8} onPress={() => go("in")} />
-          <Button kind="secondary" label="Create an account" busy={busy === "up"} disabled={!email || password.length < 8} onPress={() => go("up")} />
+          <Button
+            label="Sign in"
+            busy={busy === "in"}
+            disabled={!email || password.length < 8}
+            onPress={() => go("in")}
+          />
+          <Button
+            kind="secondary"
+            label="Create an account"
+            busy={busy === "up"}
+            disabled={!email || password.length < 8}
+            onPress={() => go("up")}
+          />
         </>
       )}
     </Screen>

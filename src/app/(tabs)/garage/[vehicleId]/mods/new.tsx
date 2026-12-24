@@ -29,7 +29,8 @@ import { analytics } from "@/services/analytics";
 
 /** True when the form is exactly as a new one opens (so there's nothing worth keeping as a draft). */
 const isBlank = (f: ModFields, d: DeltaInputs) =>
-  JSON.stringify(f) === JSON.stringify(fieldsFromMod(null)) && JSON.stringify(d) === JSON.stringify(deltasFromMod(null));
+  JSON.stringify(f) === JSON.stringify(fieldsFromMod(null)) &&
+  JSON.stringify(d) === JSON.stringify(deltasFromMod(null));
 
 /**
  * Add Mod. Every change is kept as a draft on the phone, so nothing typed is lost on a failed save or

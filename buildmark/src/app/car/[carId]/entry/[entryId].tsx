@@ -24,10 +24,22 @@ export default function EntryScreen() {
 }
 
 const FIELD_NAMES: Record<string, string> = {
-  category: "area", title: "description", part_brand: "brand", part_number: "part number", carb_eo: "CARB EO",
-  compliance: "emissions status", installer_type: "who did it", installer_name: "shop", performed_on: "date",
-  odometer: "odometer", odometer_unit: "unit", cost_cents: "cost", notes: "notes", dyno_whp: "horsepower",
-  dyno_wtq: "torque", receipts: "files",
+  category: "area",
+  title: "description",
+  part_brand: "brand",
+  part_number: "part number",
+  carb_eo: "CARB EO",
+  compliance: "emissions status",
+  installer_type: "who did it",
+  installer_name: "shop",
+  performed_on: "date",
+  odometer: "odometer",
+  odometer_unit: "unit",
+  cost_cents: "cost",
+  notes: "notes",
+  dyno_whp: "horsepower",
+  dyno_wtq: "torque",
+  receipts: "files",
 };
 
 function Detail() {
@@ -41,10 +53,25 @@ function Detail() {
     },
     [carId, entryId],
   );
-  if (error) return <Screen><Notice tone="danger">{error}</Notice></Screen>;
-  if (!data) return <Screen><Loading /></Screen>;
+  if (error)
+    return (
+      <Screen>
+        <Notice tone="danger">{error}</Notice>
+      </Screen>
+    );
+  if (!data)
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    );
   const { entry: e, archived, link } = data;
-  if (!e) return <Screen><Notice tone="danger">This entry couldn&apos;t be found.</Notice></Screen>;
+  if (!e)
+    return (
+      <Screen>
+        <Notice tone="danger">This entry couldn&apos;t be found.</Notice>
+      </Screen>
+    );
   const ev = evidence(e);
   const steps = evidenceSteps(e);
   const editable = !archived && !e.withdrawnAt;
@@ -129,9 +156,16 @@ function Files({ e, editable, onChange }: { e: Entry; editable: boolean; onChang
   return (
     <Card>
       <T v="label">Receipts and sheets</T>
-      {e.receipts.length === 0 ? <T v="small" muted>None yet. A receipt is the first step up the ladder.</T> : null}
+      {e.receipts.length === 0 ? (
+        <T v="small" muted>
+          None yet. A receipt is the first step up the ladder.
+        </T>
+      ) : null}
       {e.receipts.map((r) => (
-        <View key={r.id} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+        <View
+          key={r.id}
+          style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}
+        >
           <View style={{ flex: 1 }}>
             <T v="small">
               {r.kind === "receipt" ? "Receipt" : "Dyno sheet"}, uploaded {formatDate(r.uploadedAt)}
@@ -162,12 +196,18 @@ function Files({ e, editable, onChange }: { e: Entry; editable: boolean; onChang
         <>
           <Rule />
           <T v="small" muted>
-            The upload date is set by Buildmark, so it can&apos;t be backdated. Removing a file leaves a note buyers can see.
+            The upload date is set by Buildmark, so it can&apos;t be backdated. Removing a file leaves a note buyers can
+            see.
             {config.demoMode ? " Demo: adds a sample file." : ""}
           </T>
           <Button kind="secondary" label="Add a receipt" busy={busy === "receipt"} onPress={() => add("receipt")} />
           {e.kind === "dyno" ? (
-            <Button kind="secondary" label="Add the dyno sheet" busy={busy === "dyno_sheet"} onPress={() => add("dyno_sheet")} />
+            <Button
+              kind="secondary"
+              label="Add the dyno sheet"
+              busy={busy === "dyno_sheet"}
+              onPress={() => add("dyno_sheet")}
+            />
           ) : null}
         </>
       ) : null}
@@ -192,11 +232,18 @@ function ShopConfirm({ e, link, onChange }: { e: Entry; link: string | null; onC
           {e.confirmation.rev !== e.rev ? ". You've edited the entry since, so buyers see that too." : "."}
         </T>
       ) : null}
-      {block && block !== "already_confirmed" ? <T v="small" muted>{CONFIRM_BLOCK_COPY[block]}</T> : null}
+      {block && block !== "already_confirmed" ? (
+        <T v="small" muted>
+          {CONFIRM_BLOCK_COPY[block]}
+        </T>
+      ) : null}
       {!block ? (
         url ? (
           <>
-            <T v="small">Send this link to {e.installerName ?? "the shop"}. It works once and shows them the job, not you or your VIN.</T>
+            <T v="small">
+              Send this link to {e.installerName ?? "the shop"}. It works once and shows them the job, not you or your
+              VIN.
+            </T>
             <T v="mono" selectable>
               {url}
             </T>
@@ -205,7 +252,13 @@ function ShopConfirm({ e, link, onChange }: { e: Entry; link: string | null; onC
               label="Copy or send the link"
               onPress={async () => {
                 const r = await shareText(url);
-                setMsg(r === "copied" ? "Copied." : r === "shared" ? "Sent." : "Couldn't share it. Select the link above to copy it.");
+                setMsg(
+                  r === "copied"
+                    ? "Copied."
+                    : r === "shared"
+                      ? "Sent."
+                      : "Couldn't share it. Select the link above to copy it.",
+                );
               }}
             />
           </>
@@ -232,7 +285,11 @@ function ShopConfirm({ e, link, onChange }: { e: Entry; link: string | null; onC
           </>
         )
       ) : null}
-      {msg ? <T v="small" muted>{msg}</T> : null}
+      {msg ? (
+        <T v="small" muted>
+          {msg}
+        </T>
+      ) : null}
     </Card>
   );
 }
@@ -249,7 +306,13 @@ function Withdraw({ entryId, onDone }: { entryId: string; onDone: () => void }) 
         It stays on the record, struck through, with your reason. Entries can&apos;t be deleted, so buyers can trust
         nothing disappeared.
       </T>
-      <Field label="Reason" value={reason} onChangeText={setReason} maxLength={140} placeholder="Logged on the wrong car" />
+      <Field
+        label="Reason"
+        value={reason}
+        onChangeText={setReason}
+        maxLength={140}
+        placeholder="Logged on the wrong car"
+      />
       {error ? <Notice tone="danger">{error}</Notice> : null}
       <Button
         kind="danger"

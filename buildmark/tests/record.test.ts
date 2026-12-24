@@ -15,24 +15,41 @@ const one = async <T = Record<string, unknown>>(uid: string | null, sql: string,
 const fails = (p: Promise<unknown>, msg: RegExp | string) => expect(p).rejects.toThrow(msg);
 
 async function car(uid = SELLER, vin: string | null = VIN) {
-  return (await one<{ id: string }>(
-    uid,
-    "insert into public.cars (year, make, model, trim_level, vin) values (2016, 'Subaru', 'WRX', 'Premium', $1) returning id",
-    [vin],
-  )).id;
+  return (
+    await one<{ id: string }>(
+      uid,
+      "insert into public.cars (year, make, model, trim_level, vin) values (2016, 'Subaru', 'WRX', 'Premium', $1) returning id",
+      [vin],
+    )
+  ).id;
 }
-type E = { kind?: string; category?: string; compliance?: string; carb_eo?: string | null; installer?: "owner" | "shop" };
+type E = {
+  kind?: string;
+  category?: string;
+  compliance?: string;
+  carb_eo?: string | null;
+  installer?: "owner" | "shop";
+};
 async function entry(carId: string, e: E = {}, uid = SELLER) {
   const shop = (e.installer ?? "shop") === "shop";
-  return (await one<{ id: string }>(
-    uid,
-    `insert into public.entries (car_id, kind, category, title, part_brand, compliance, carb_eo, installer_type,
+  return (
+    await one<{ id: string }>(
+      uid,
+      `insert into public.entries (car_id, kind, category, title, part_brand, compliance, carb_eo, installer_type,
        installer_name, performed_on, odometer, cost_cents, notes)
      values ($1, $2, $3, 'Coilovers', 'KW', $4, $5, $6, $7, '2025-03-01', 41000, 250000, 'garage code 4411')
      returning id`,
-    [carId, e.kind ?? "install", e.category ?? "suspension", e.compliance ?? "not_emissions_related", e.carb_eo ?? null,
-      shop ? "shop" : "owner", shop ? "Apex Tuning" : null],
-  )).id;
+      [
+        carId,
+        e.kind ?? "install",
+        e.category ?? "suspension",
+        e.compliance ?? "not_emissions_related",
+        e.carb_eo ?? null,
+        shop ? "shop" : "owner",
+        shop ? "Apex Tuning" : null,
+      ],
+    )
+  ).id;
 }
 const confirmLink = async (entryId: string) =>
   (await one<{ t: string }>(SELLER, "select public.request_confirmation($1) as t", [entryId])).t;
@@ -94,10 +111,7 @@ describe("append-only entries", () => {
     await q(SELLER, "select public.withdraw_entry($1, 'Logged on the wrong car')", [e]);
     const r = await publicRecord(await shareLink(c));
     expect(r!.entries[0]).toMatchObject({ withdraw_reason: "Logged on the wrong car" });
-    await fails(
-      q(SELLER, "select public.revise_entry($1, $2, 'x')", [e, { odometer: 1 }]),
-      /withdrawn/,
-    );
+    await fails(q(SELLER, "select public.revise_entry($1, $2, 'x')", [e, { odometer: 1 }]), /withdrawn/);
     await fails(
       q(SELLER, "select public.revise_entry($1, $2, 'x')", [await entry(c), { performed_on: "2999-01-01" }]),
       /future_date/,
@@ -119,12 +133,12 @@ describe("shop confirmation", () => {
     await fails(confirmLink(await entry(c, { category: "tune", compliance: "unknown" })), /emissions/);
     await fails(confirmLink(await entry(c, { category: "exhaust", compliance: "off_road_only" })), /emissions/);
     await fails(confirmLink(await entry(c, { installer: "owner" })), /not_shop/);
-    expect(await confirmLink(await entry(c, { category: "intake", compliance: "carb_eo", carb_eo: "D-142-44" }))).toMatch(
-      /^[0-9a-f]{64}$/,
-    );
-    expect(await confirmLink(await entry(c, { kind: "return_to_stock", category: "tune", compliance: "unknown" }))).toMatch(
-      /^[0-9a-f]{64}$/,
-    );
+    expect(
+      await confirmLink(await entry(c, { category: "intake", compliance: "carb_eo", carb_eo: "D-142-44" })),
+    ).toMatch(/^[0-9a-f]{64}$/);
+    expect(
+      await confirmLink(await entry(c, { kind: "return_to_stock", category: "tune", compliance: "unknown" })),
+    ).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it("shows the shop the job but not the owner, VIN or cost, and works once", async () => {
@@ -138,7 +152,11 @@ describe("shop confirmation", () => {
     for (const secret of [VIN, SELLER, "250000", "garage code"]) expect(text).not.toContain(secret);
 
     const confirm = (t: string) =>
-      one<{ s: string }>(null, "select public.confirm_install($1, 'confirmed', 'Apex Tuning', 'Denver', 41010, null) as s", [t]);
+      one<{ s: string }>(
+        null,
+        "select public.confirm_install($1, 'confirmed', 'Apex Tuning', 'Denver', 41010, null) as s",
+        [t],
+      );
     expect((await confirm(token)).s).toBe("ok");
     expect((await confirm(token)).s).toBe("closed");
     expect((await confirm("f".repeat(64))).s).toBe("not_found");
@@ -150,9 +168,15 @@ describe("shop confirmation", () => {
     const e = await entry(c);
     const token = await confirmLink(e);
     await q(SELLER, "select public.revise_entry($1, $2, 'Brand')", [e, { part_brand: "Bilstein" }]);
-    expect((await one<{ s: string }>(null, "select public.confirm_install($1, 'confirmed', 'Apex', null, null, null) as s", [token])).s).toBe(
-      "changed",
-    );
+    expect(
+      (
+        await one<{ s: string }>(
+          null,
+          "select public.confirm_install($1, 'confirmed', 'Apex', null, null, null) as s",
+          [token],
+        )
+      ).s,
+    ).toBe("changed");
     const t2 = await confirmLink(e);
     expect(t2).not.toBe(token);
     await q(null, "select public.confirm_install($1, 'confirmed', 'Apex', null, null, null)", [t2]);
@@ -179,7 +203,8 @@ describe("the buyer's link", () => {
   it("answers only match or no match for a VIN, ten times an hour", async () => {
     const c = await car();
     const token = await shareLink(c);
-    const check = async (v: string) => (await one<{ s: string }>(null, "select public.check_vin($1, $2) as s", [token, v])).s;
+    const check = async (v: string) =>
+      (await one<{ s: string }>(null, "select public.check_vin($1, $2) as s", [token, v])).s;
     expect(await check("jf1va1c60g9812345")).toBe("match");
     expect(await check("JF1 VA1C60G98 12346")).toBe("no_match");
     for (let i = 0; i < 8; i++) await check("X");
@@ -196,7 +221,10 @@ describe("receipts", () => {
       q(uid, "select public.add_receipt($1, 'receipt', $2, $3, 1000)", [e, p, "a".repeat(64)]);
     await fails(add(SELLER, path), /file_missing/);
     await q(SELLER, "insert into storage.objects (bucket_id, name) values ('receipts', $1)", [path]);
-    await fails(q(STRANGER, "insert into storage.objects (bucket_id, name) values ('receipts', $1)", [`${SELLER}/x.jpg`]), /row-level security/);
+    await fails(
+      q(STRANGER, "insert into storage.objects (bucket_id, name) values ('receipts', $1)", [`${SELLER}/x.jpg`]),
+      /row-level security/,
+    );
     await add(SELLER, path);
     const token = await shareLink(c);
     expect((await publicRecord(token))!.entries[0].receipts).toHaveLength(1);
@@ -236,7 +264,8 @@ describe("transfer to the buyer", () => {
     expect(r.r).toEqual({ status: "ok", car_id: c });
 
     const buyersEntry = await entry(c, {}, BUYER);
-    const seen = async (uid: string) => (await q<{ id: string }>(uid, "select id from public.entries order by created_at")).map((x) => x.id);
+    const seen = async (uid: string) =>
+      (await q<{ id: string }>(uid, "select id from public.entries order by created_at")).map((x) => x.id);
     expect(await seen(BUYER)).toEqual([sellersEntry, buyersEntry]);
     expect(await seen(SELLER)).toEqual([sellersEntry]);
     expect(await one(SELLER, "select archived, vin from public.my_cars()")).toEqual({ archived: true, vin: null });

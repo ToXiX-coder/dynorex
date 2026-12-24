@@ -109,7 +109,9 @@ describe("evidence ladder", () => {
       "src/app/(tabs)/garage/claim.tsx",
     ];
     for (const f of files) {
-      const text = fs.readFileSync(path.resolve(import.meta.dirname, "../..", f), "utf8").replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
+      const text = fs
+        .readFileSync(path.resolve(import.meta.dirname, "../..", f), "utf8")
+        .replace(/\/\/.*|\/\*[\s\S]*?\*\//g, "");
       expect(text, f).not.toMatch(/["'`][^"'`]*\bverified\b/i);
     }
   });
@@ -167,12 +169,27 @@ describe("emissions rule", () => {
     expect(isCarbEo(" d-142-44 ")).toBe(true);
     expect(isCarbEo("D-12")).toBe(false);
 
-    const form = { name: "Intake", category: "engine", brand: "", part_number: "", cost: "", currency: "USD", status: "complete", notes: "", installed_on: "" };
+    const form = {
+      name: "Intake",
+      category: "engine",
+      brand: "",
+      part_number: "",
+      cost: "",
+      currency: "USD",
+      status: "complete",
+      notes: "",
+      installed_on: "",
+    };
     const ok = modFormSchema.safeParse({ ...form, compliance: "carb_eo", carb_eo: "d-142-44" });
     expect(ok.success && ok.data).toMatchObject({ compliance: "carb_eo", carb_eo: "D-142-44" });
     expect(modFormSchema.safeParse({ ...form, compliance: "carb_eo", carb_eo: "D-12" }).success).toBe(false);
     // a status that doesn't fit the category is dropped, not saved
-    const wheels = modFormSchema.safeParse({ ...form, category: "wheels", compliance: "off_road_only", carb_eo: "D-1-1" });
+    const wheels = modFormSchema.safeParse({
+      ...form,
+      category: "wheels",
+      compliance: "off_road_only",
+      carb_eo: "D-1-1",
+    });
     expect(wheels.success && wheels.data).toMatchObject({ compliance: null, carb_eo: null });
   });
 });
@@ -187,7 +204,14 @@ describe("listing export", () => {
     sold_at: null,
     entries: [
       e({ receipts: [{ uploaded_at: "2025-03-02T10:00:00Z", sha256: null }], confirmation: confirmed }),
-      e({ id: "t", category: "engine", title: "Stage 1 <tune>", brand: "Arc", installed_by: "Self", date: "2025-05-01" }),
+      e({
+        id: "t",
+        category: "engine",
+        title: "Stage 1 <tune>",
+        brand: "Arc",
+        installed_by: "Self",
+        date: "2025-05-01",
+      }),
       e({ id: "x", removed_at: "2025-06-01T00:00:00Z" }),
     ],
   };

@@ -1,6 +1,12 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { CATEGORIES, COMPLIANCE_LABELS, complianceChoices, defaultCompliance, isEmissionsCategory } from "@/domain/compliance";
+import {
+  CATEGORIES,
+  COMPLIANCE_LABELS,
+  complianceChoices,
+  defaultCompliance,
+  isEmissionsCategory,
+} from "@/domain/compliance";
 import { entryFormSchema, KIND_LABELS, patchFrom, type EntryFormValues, type EntryInput } from "@/domain/entryForm";
 import type { Category, Compliance, Entry, EntryKind } from "@/domain/types";
 import { errorText } from "@/services/errors";
@@ -19,16 +25,40 @@ export default function AddEntry() {
 
 const today = () => new Date().toISOString().slice(0, 10);
 const blank: EntryFormValues = {
-  kind: "install", category: "suspension", title: "", partBrand: "", partNumber: "", carbEo: "",
-  compliance: "not_emissions_related", installerType: "owner", installerName: "", performedOn: today(),
-  odometer: "", odometerUnit: "mi", cost: "", notes: "", dynoWhp: "", dynoWtq: "",
+  kind: "install",
+  category: "suspension",
+  title: "",
+  partBrand: "",
+  partNumber: "",
+  carbEo: "",
+  compliance: "not_emissions_related",
+  installerType: "owner",
+  installerName: "",
+  performedOn: today(),
+  odometer: "",
+  odometerUnit: "mi",
+  cost: "",
+  notes: "",
+  dynoWhp: "",
+  dynoWtq: "",
 };
 const fromEntry = (e: Entry): EntryFormValues => ({
-  kind: e.kind, category: e.category, title: e.title, partBrand: e.partBrand ?? "", partNumber: e.partNumber ?? "",
-  carbEo: e.carbEo ?? "", compliance: e.compliance, installerType: e.installerType, installerName: e.installerName ?? "",
-  performedOn: e.performedOn, odometer: e.odometer?.toString() ?? "", odometerUnit: e.odometerUnit,
-  cost: e.costCents != null ? (e.costCents / 100).toString() : "", notes: e.notes ?? "",
-  dynoWhp: e.dynoWhp?.toString() ?? "", dynoWtq: e.dynoWtq?.toString() ?? "",
+  kind: e.kind,
+  category: e.category,
+  title: e.title,
+  partBrand: e.partBrand ?? "",
+  partNumber: e.partNumber ?? "",
+  carbEo: e.carbEo ?? "",
+  compliance: e.compliance,
+  installerType: e.installerType,
+  installerName: e.installerName ?? "",
+  performedOn: e.performedOn,
+  odometer: e.odometer?.toString() ?? "",
+  odometerUnit: e.odometerUnit,
+  cost: e.costCents != null ? (e.costCents / 100).toString() : "",
+  notes: e.notes ?? "",
+  dynoWhp: e.dynoWhp?.toString() ?? "",
+  dynoWtq: e.dynoWtq?.toString() ?? "",
 });
 
 function Form() {
@@ -59,7 +89,11 @@ function Form() {
 
   const set = <K extends keyof EntryFormValues>(k: K, x: EntryFormValues[K]) => setV((p) => ({ ...p, [k]: x }));
   const setCategory = (c: Category) =>
-    setV((p) => ({ ...p, category: c, compliance: complianceChoices(c).includes(p.compliance as Compliance) ? p.compliance : defaultCompliance(c) }));
+    setV((p) => ({
+      ...p,
+      category: c,
+      compliance: complianceChoices(c).includes(p.compliance as Compliance) ? p.compliance : defaultCompliance(c),
+    }));
 
   async function save() {
     const parsed = entryFormSchema.safeParse(v);
@@ -86,7 +120,12 @@ function Form() {
     }
   }
 
-  if (loading) return <Screen><Loading /></Screen>;
+  if (loading)
+    return (
+      <Screen>
+        <Loading />
+      </Screen>
+    );
   const emissions = isEmissionsCategory(v.category as Category);
 
   return (
@@ -104,9 +143,22 @@ function Form() {
         />
       ) : null}
       <Choices label="Area" value={v.category as Category} onChange={setCategory} options={CATEGORIES} />
-      <Field label="What was done" value={v.title} onChangeText={(x) => set("title", x)} placeholder="Coilovers" error={errors.title} maxLength={80} />
+      <Field
+        label="What was done"
+        value={v.title}
+        onChangeText={(x) => set("title", x)}
+        placeholder="Coilovers"
+        error={errors.title}
+        maxLength={80}
+      />
       <Field label="Brand (optional)" value={v.partBrand} onChangeText={(x) => set("partBrand", x)} maxLength={40} />
-      <Field label="Part number (optional)" value={v.partNumber} onChangeText={(x) => set("partNumber", x)} maxLength={40} hint="Buyers weigh a part number more than a name." />
+      <Field
+        label="Part number (optional)"
+        value={v.partNumber}
+        onChangeText={(x) => set("partNumber", x)}
+        maxLength={40}
+        hint="Buyers weigh a part number more than a name."
+      />
       {emissions ? (
         <>
           <Choices
@@ -117,7 +169,14 @@ function Form() {
             error={errors.compliance}
           />
           {v.compliance === "carb_eo" ? (
-            <Field label="CARB EO number" value={v.carbEo} onChangeText={(x) => set("carbEo", x)} autoCapitalize="characters" placeholder="D-142-44" error={errors.carbEo} />
+            <Field
+              label="CARB EO number"
+              value={v.carbEo}
+              onChangeText={(x) => set("carbEo", x)}
+              autoCapitalize="characters"
+              placeholder="D-142-44"
+              error={errors.carbEo}
+            />
           ) : (
             <T v="small" muted>
               Shops won&apos;t be asked to confirm emissions-related parts without a CARB EO number, to protect them.
@@ -129,27 +188,94 @@ function Form() {
         label="Who did the work"
         value={v.installerType as "owner" | "shop"}
         onChange={(x) => set("installerType", x)}
-        options={[{ id: "owner", label: "I did" }, { id: "shop", label: "A shop" }]}
+        options={[
+          { id: "owner", label: "I did" },
+          { id: "shop", label: "A shop" },
+        ]}
       />
       {v.installerType === "shop" ? (
-        <Field label="Shop name" value={v.installerName} onChangeText={(x) => set("installerName", x)} error={errors.installerName} maxLength={80} />
+        <Field
+          label="Shop name"
+          value={v.installerName}
+          onChangeText={(x) => set("installerName", x)}
+          error={errors.installerName}
+          maxLength={80}
+        />
       ) : null}
-      <Field label="Date of the work" value={v.performedOn} onChangeText={(x) => set("performedOn", x)} placeholder="YYYY-MM-DD" error={errors.performedOn} maxLength={10} />
-      <Field label="Odometer" value={v.odometer} onChangeText={(x) => set("odometer", x)} keyboardType="number-pad" error={errors.odometer} />
-      <Choices label="Unit" value={v.odometerUnit as "mi" | "km"} onChange={(x) => set("odometerUnit", x)} options={[{ id: "mi", label: "Miles" }, { id: "km", label: "Kilometers" }]} />
+      <Field
+        label="Date of the work"
+        value={v.performedOn}
+        onChangeText={(x) => set("performedOn", x)}
+        placeholder="YYYY-MM-DD"
+        error={errors.performedOn}
+        maxLength={10}
+      />
+      <Field
+        label="Odometer"
+        value={v.odometer}
+        onChangeText={(x) => set("odometer", x)}
+        keyboardType="number-pad"
+        error={errors.odometer}
+      />
+      <Choices
+        label="Unit"
+        value={v.odometerUnit as "mi" | "km"}
+        onChange={(x) => set("odometerUnit", x)}
+        options={[
+          { id: "mi", label: "Miles" },
+          { id: "km", label: "Kilometers" },
+        ]}
+      />
       {v.kind === "dyno" ? (
         <>
-          <Field label="Wheel horsepower" value={v.dynoWhp} onChangeText={(x) => set("dynoWhp", x)} keyboardType="number-pad" error={errors.dynoWhp} />
-          <Field label="Wheel torque (lb-ft)" value={v.dynoWtq} onChangeText={(x) => set("dynoWtq", x)} keyboardType="number-pad" error={errors.dynoWtq} />
+          <Field
+            label="Wheel horsepower"
+            value={v.dynoWhp}
+            onChangeText={(x) => set("dynoWhp", x)}
+            keyboardType="number-pad"
+            error={errors.dynoWhp}
+          />
+          <Field
+            label="Wheel torque (lb-ft)"
+            value={v.dynoWtq}
+            onChangeText={(x) => set("dynoWtq", x)}
+            keyboardType="number-pad"
+            error={errors.dynoWtq}
+          />
         </>
       ) : null}
-      <Field label="Cost (private)" value={v.cost} onChangeText={(x) => set("cost", x)} keyboardType="decimal-pad" error={errors.cost} hint="Only you see costs." />
-      <Field label="Notes (private)" value={v.notes} onChangeText={(x) => set("notes", x)} multiline maxLength={1000} hint="Only you see notes." />
+      <Field
+        label="Cost (private)"
+        value={v.cost}
+        onChangeText={(x) => set("cost", x)}
+        keyboardType="decimal-pad"
+        error={errors.cost}
+        hint="Only you see costs."
+      />
+      <Field
+        label="Notes (private)"
+        value={v.notes}
+        onChangeText={(x) => set("notes", x)}
+        multiline
+        maxLength={1000}
+        hint="Only you see notes."
+      />
       {entryId ? (
-        <Field label="Reason for the edit" value={reason} onChangeText={setReason} maxLength={140} placeholder="Wrong mileage" />
+        <Field
+          label="Reason for the edit"
+          value={reason}
+          onChangeText={setReason}
+          maxLength={140}
+          placeholder="Wrong mileage"
+        />
       ) : null}
       {failure ? <Notice tone="danger">{failure}</Notice> : null}
-      <Button label={entryId ? "Save edit" : "Save entry"} busy={busy} disabled={!!entryId && !reason.trim()} onPress={save} />
+      <Button
+        label={entryId ? "Save edit" : "Save entry"}
+        busy={busy}
+        disabled={!!entryId && !reason.trim()}
+        onPress={save}
+      />
     </Screen>
   );
 }

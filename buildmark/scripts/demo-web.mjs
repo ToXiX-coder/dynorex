@@ -20,13 +20,22 @@ if (!process.argv.includes("--no-build")) {
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".ico": "image/x-icon", ".ttf": "font/ttf" };
+const TYPES = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".ttf": "font/ttf",
+};
 http
   .createServer((req, res) => {
     const url = decodeURIComponent((req.url ?? "/").split("?")[0]);
     let file = path.join(out, path.normalize(url).replace(/^([/\\])+/, ""));
     // single-page app: any route that isn't a file gets index.html
-    if (!file.startsWith(out) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(out, "index.html");
+    if (!file.startsWith(out) || !fs.existsSync(file) || fs.statSync(file).isDirectory())
+      file = path.join(out, "index.html");
     res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" });
     fs.createReadStream(file).pipe(res);
   })

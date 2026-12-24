@@ -15,9 +15,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const sb = config.demoMode ? null : getSupabase();
     if (!sb) return;
-    void sb.auth.getSession().then(({ data }) =>
-      set(data.session ? { state: "signed_in", email: data.session.user.email ?? null } : { state: "signed_out", email: null }),
-    );
+    void sb.auth
+      .getSession()
+      .then(({ data }) =>
+        set(
+          data.session
+            ? { state: "signed_in", email: data.session.user.email ?? null }
+            : { state: "signed_out", email: null },
+        ),
+      );
     const { data } = sb.auth.onAuthStateChange((_e, session) =>
       set(session ? { state: "signed_in", email: session.user.email ?? null } : { state: "signed_out", email: null }),
     );

@@ -9,7 +9,14 @@ import { TextField } from "@/components/forms/TextField";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { shareUrl } from "@/domain/deepLinks";
-import { backwardsOdometer, CONFIRM_BLOCK_COPY, confirmBlock, evidenceSteps, LEVELS, recordDate } from "@/domain/record";
+import {
+  backwardsOdometer,
+  CONFIRM_BLOCK_COPY,
+  confirmBlock,
+  evidenceSteps,
+  LEVELS,
+  recordDate,
+} from "@/domain/record";
 import type { MappedError } from "@/features/auth/errors";
 import { servicesService } from "@/features/paddock/servicesService";
 import { RecordEntryCard } from "@/features/record/RecordBits";
@@ -43,9 +50,18 @@ const FIELD_NAMES: Record<string, string> = {
 
 /** One entry on the Build Record: what it rests on, its history, and asking the shop to confirm it. */
 export default function RecordEntryScreen() {
-  const { vehicleId, entryType, entryId } = useLocalSearchParams<{ vehicleId: string; entryType: string; entryId: string }>();
+  const { vehicleId, entryType, entryId } = useLocalSearchParams<{
+    vehicleId: string;
+    entryType: string;
+    entryId: string;
+  }>();
   const vid = String(vehicleId);
-  const [data, setData] = useState<{ entry: RecordEntry | null; all: RecordEntry[]; sold: boolean; waiting: MyConfirmRequest[] } | null>(null);
+  const [data, setData] = useState<{
+    entry: RecordEntry | null;
+    all: RecordEntry[];
+    sold: boolean;
+    waiting: MyConfirmRequest[];
+  } | null>(null);
   const [error, setError] = useState<MappedError | null>(null);
 
   const load = useCallback(() => {
@@ -72,8 +88,13 @@ export default function RecordEntryScreen() {
   const steps = evidenceSteps(e);
 
   const openSource = () => {
-    if (e.type === "mod") router.push({ pathname: "/garage/[vehicleId]/mods/[modId]", params: { vehicleId: vid, modId: e.id } });
-    else router.push({ pathname: e.type === "dyno" ? "/garage/[vehicleId]/dyno" : "/garage/[vehicleId]/maintenance", params: { vehicleId: vid } });
+    if (e.type === "mod")
+      router.push({ pathname: "/garage/[vehicleId]/mods/[modId]", params: { vehicleId: vid, modId: e.id } });
+    else
+      router.push({
+        pathname: e.type === "dyno" ? "/garage/[vehicleId]/dyno" : "/garage/[vehicleId]/maintenance",
+        params: { vehicleId: vid },
+      });
   };
 
   return (
@@ -170,7 +191,9 @@ function ShopConfirm({ e, waiting, onChange }: { e: RecordEntry; waiting: MyConf
           <Text variant="caption">
             {`Waiting on ${w.business_name ?? "a shop with your link"} · until ${recordDate(w.expires_at)}`}
           </Text>
-          {w.token ? <Button title="Send the link again" variant="secondary" onPress={() => void shareLink(w.token!)} /> : null}
+          {w.token ? (
+            <Button title="Send the link again" variant="secondary" onPress={() => void shareLink(w.token!)} />
+          ) : null}
         </View>
       ))}
       {!block && type ? (
@@ -179,24 +202,29 @@ function ShopConfirm({ e, waiting, onChange }: { e: RecordEntry; waiting: MyConf
             The shop sees the job and your car, never your name, VIN, costs or notes. Buyers see who confirmed and when.
           </Text>
           {waiting.some((w) => w.token) ? null : (
-          <Button
-            title="Get a link for the shop"
-            loading={busy}
-            onPress={async () => {
-              setBusy(true);
-              setError(null);
-              const r = await recordService.requestConfirmation(type, e.id, null);
-              setBusy(false);
-              if (!r.ok) return setError(r.error);
-              analytics.track("shop_confirmation_requested", { via: "link" });
-              onChange();
-              void shareLink(r.data);
-            }}
-          />
+            <Button
+              title="Get a link for the shop"
+              loading={busy}
+              onPress={async () => {
+                setBusy(true);
+                setError(null);
+                const r = await recordService.requestConfirmation(type, e.id, null);
+                setBusy(false);
+                if (!r.ok) return setError(r.error);
+                analytics.track("shop_confirmation_requested", { via: "link" });
+                onChange();
+                void shareLink(r.data);
+              }}
+            />
           )}
           {flags.marketplace ? (
             <View style={{ gap: space.xs }}>
-              <TextField label="Or ask a shop on Dynorex" value={query} onChangeText={setQuery} placeholder="Shop name or area" />
+              <TextField
+                label="Or ask a shop on Dynorex"
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Shop name or area"
+              />
               <Button
                 title="Find shops"
                 variant="secondary"
@@ -205,7 +233,11 @@ function ShopConfirm({ e, waiting, onChange }: { e: RecordEntry; waiting: MyConf
                   setShops(r.ok ? r.data.slice(0, 5) : []);
                 }}
               />
-              {shops?.length === 0 ? <Text variant="caption" muted>No shops on Dynorex match that.</Text> : null}
+              {shops?.length === 0 ? (
+                <Text variant="caption" muted>
+                  No shops on Dynorex match that.
+                </Text>
+              ) : null}
               {shops?.map((b) => (
                 <View key={b.business_id} style={{ flexDirection: "row", gap: space.sm, alignItems: "center" }}>
                   <Text style={{ flex: 1 }}>{`${b.name} · ${b.location_text}`}</Text>
